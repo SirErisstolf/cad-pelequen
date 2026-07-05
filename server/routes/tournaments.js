@@ -1,0 +1,141 @@
+const express = require('express');
+const router = express.Router();
+const { readCSV, writeCSV, getNextId } = require('../utils/csvHandler');
+
+const FILENAME = 'tournaments.csv';
+const HEADERS = [
+  { id: 'id', title: 'id' },
+  { id: 'name', title: 'name' },
+  { id: 'description', title: 'description' },
+  { id: 'startDate', title: 'startDate' },
+  { id: 'endDate', title: 'endDate' }
+];
+
+router.get('/', async (req, res) => {
+  try {
+    const tournaments = await readCSV(FILENAME);
+    res.json(tournaments);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id', async (req, res) => {
+  try {
+    const tournaments = await readCSV(FILENAME);
+    const tournament = tournaments.find(t => t.id === req.params.id);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    res.json(tournament);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id/races', async (req, res) => {
+  try {
+    const races = await readCSV('races.csv');
+    const tournamentRaces = races.filter(r => r.tournamentId === req.params.id);
+    res.json(tournamentRaces);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/:id/standings', async (req, res) => {
+  try {
+    const races = await readCSV('races.csv');
+    const results = await readCSV('results.csv');
+    const drivers = await readCSV('drivers.csv');
+
+    const categoryId = req.query.categoryId;
+
+    let tournamentRaces = races.filter(r => r.tournamentId === req.params.id);
+    if (categoryId) {
+      tournamentRaces = tournamentRaces.filter(r => r.categoryId === categoryId);
+    }
+    const tournamentRaceIds = tournamentRaces.map(r => r.id);
+
+    const tournamentResults = results.filter(r => tournamentRaceIds.includes(r.raceId));
+
+    const standings = {};
+    tournamentResults.forEach(result => {
+      const driverId = result.driverId;
+      if (!standings[driverId]) {
+        const driver = drivers.find(d => d.id === driverId);
+        standings[driverId] = {
+          driverId,
+          driverName: driver?.name || 'Unknown',
+          driverNumber: driver?.number || '',
+          totalPoints: 0,
+          racesCount: 0
+        };
+      }
+      standings[driverId].totalPoints += parseInt(result.points || 0);
+      standings[driverId].racesCount += 1;
+    });
+
+    const standingsArray = Object.values(standings);
+    standingsArray.sort((a, b) => b.totalPoints - a.totalPoints);
+
+    res.json(standingsArray);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/', async (req, res) => {
+  try {
+    const tournaments = await readCSV(FILENAME);
+    const newTournament = {
+      id: getNextId(tournaments).toString(),
+      name: req.body.name,
+      description: req.body.description,
+      startDate: req.body.startDate,
+      endDate: req.body.endDate
+    };
+    tournaments.push(newTournament);
+    await writeCSV(FILENAME, tournaments, HEADERS);
+    res.status(201).json(newTournament);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/:id', async (req, res) => {
+  try {
+    const tournaments = await readCSV(FILENAME);
+    const index = tournaments.findIndex(t => t.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    tournaments[index] = {
+      id: req.params.id,
+      name: req.body.name,
+      description: req.body.description,
+      startDate: req.body.startDate,
+      endDate: req.body.endDate
+    };
+    await writeCSV(FILENAME, tournaments, HEADERS);
+    res.json(tournaments[index]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const tournaments = await readCSV(FILENAME);
+    const filtered = tournaments.filter(t => t.id !== req.params.id);
+    if (filtered.length === tournaments.length) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    await writeCSV(FILENAME, filtered, HEADERS);
+    res.json({ message: 'Tournament deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;

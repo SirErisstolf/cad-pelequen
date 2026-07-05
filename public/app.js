@@ -1,0 +1,418 @@
+const API_BASE = 'http://localhost:3000/api';
+
+let categories = [];
+let drivers = [];
+let races = [];
+let results = [];
+let tournaments = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    setupTabs();
+    loadAllData();
+});
+
+function setupTabs() {
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabName = btn.getAttribute('data-tab');
+            switchTab(tabName);
+        });
+    });
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    const tabBtn = document.querySelector(`[data-tab="${tabName}"]`);
+    if (tabBtn) {
+        tabBtn.classList.add('active');
+    }
+    document.getElementById(tabName).classList.add('active');
+}
+
+// Make switchTab available globally
+window.switchTab = switchTab;
+
+async function loadAllData() {
+    await loadCategories();
+    await loadTournaments();
+    await loadDrivers();
+    await loadRaces();
+    await loadResults();
+    populateFilters();
+    showEmptyStandings();
+    setupDashboard();
+}
+
+async function setupDashboard() {
+    const dashboardTournamentFilter = document.getElementById('dashboardTournamentFilter');
+    dashboardTournamentFilter.innerHTML = '<option value="">Seleccione un campeonato...</option>';
+
+    tournaments.forEach(t => {
+        dashboardTournamentFilter.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+    });
+
+    // Auto-select first tournament
+    if (tournaments.length > 0) {
+        dashboardTournamentFilter.value = tournaments[0].id;
+        await loadDashboardStandings(tournaments[0].id);
+    }
+
+    dashboardTournamentFilter.addEventListener('change', async (e) => {
+        if (e.target.value) {
+            await loadDashboardStandings(e.target.value);
+        } else {
+            document.getElementById('dashboardContent').innerHTML = '';
+        }
+    });
+}
+
+async function loadDashboardStandings(tournamentId) {
+    try {
+        const response = await fetch(`${API_BASE}/detailed-standings/tournament/${tournamentId}`);
+        const data = await response.json();
+        renderDashboardStandings(data);
+    } catch (error) {
+        console.error('Error loading dashboard standings:', error);
+    }
+}
+
+function renderDashboardStandings(categoriesData) {
+    const container = document.getElementById('dashboardContent');
+    container.innerHTML = '';
+
+    if (!categoriesData || categoriesData.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">No hay datos disponibles</p>';
+        return;
+    }
+
+    categoriesData.forEach(category => {
+        const categorySection = document.createElement('div');
+        categorySection.className = 'category-standings-section';
+
+        const categoryHeader = document.createElement('h3');
+        categoryHeader.className = 'category-standings-header';
+        categoryHeader.textContent = category.categoryName;
+
+        const tableWrapper = document.createElement('div');
+        tableWrapper.className = 'table-wrapper';
+
+        const table = document.createElement('table');
+        table.className = 'standings-detail-table';
+
+        // Build table header
+        let headerHTML = `
+            <thead>
+                <tr>
+                    <th>Pos</th>
+                    <th>Piloto</th>
+                    <th>Número</th>
+        `;
+
+        category.races.forEach(race => {
+            // Extract just "Fecha X" from the race name
+            const shortName = race.raceName.match(/Fecha \d+/) ? race.raceName.match(/Fecha \d+/)[0] : race.raceName;
+            headerHTML += `<th class="race-header">${shortName}</th>`;
+        });
+
+        headerHTML += `
+                    <th class="total-header">Total</th>
+                </tr>
+            </thead>
+        `;
+
+        // Build table body
+        let bodyHTML = '<tbody>';
+        category.drivers.forEach((driver, index) => {
+            bodyHTML += `
+                <tr>
+                    <td class="pos-column"><strong>${index + 1}</strong></td>
+                    <td>${driver.driverName}</td>
+                    <td class="number-column">${driver.driverNumber}</td>
+            `;
+
+            category.races.forEach(race => {
+                const points = driver.racePoints[race.raceId] || '-';
+                bodyHTML += `<td class="points-cell">${points}</td>`;
+            });
+
+            bodyHTML += `
+                    <td class="total-column"><strong>${driver.totalPoints}</strong></td>
+                </tr>
+            `;
+        });
+        bodyHTML += '</tbody>';
+
+        table.innerHTML = headerHTML + bodyHTML;
+        tableWrapper.appendChild(table);
+        categorySection.appendChild(categoryHeader);
+        categorySection.appendChild(tableWrapper);
+        container.appendChild(categorySection);
+    });
+}
+
+function showEmptyStandings() {
+    const tbody = document.querySelector('#standingsTable tbody');
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">Seleccione un campeonato y una categoría para ver la clasificación</td></tr>';
+}
+
+async function loadTournaments() {
+    const response = await fetch(`${API_BASE}/tournaments`);
+    tournaments = await response.json();
+    renderTournaments();
+}
+
+async function loadCategories() {
+    const response = await fetch(`${API_BASE}/categories`);
+    categories = await response.json();
+}
+
+async function loadDrivers() {
+    const response = await fetch(`${API_BASE}/drivers`);
+    drivers = await response.json();
+    renderDrivers();
+}
+
+async function loadRaces() {
+    const response = await fetch(`${API_BASE}/races`);
+    races = await response.json();
+    showEmptyRaces();
+}
+
+function showEmptyRaces() {
+    const tbody = document.querySelector('#racesTable tbody');
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">Seleccione un campeonato para ver las carreras</td></tr>';
+}
+
+async function loadResults() {
+    const response = await fetch(`${API_BASE}/results`);
+    results = await response.json();
+    showEmptyResults();
+}
+
+function showEmptyResults() {
+    const tbody = document.querySelector('#resultsTable tbody');
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px; color: #999;">Seleccione una carrera para ver los resultados</td></tr>';
+}
+
+async function loadStandings(categoryId = '', tournamentId = '') {
+    let url;
+    if (tournamentId && categoryId) {
+        url = `${API_BASE}/tournaments/${tournamentId}/standings?categoryId=${categoryId}`;
+    } else if (tournamentId) {
+        url = `${API_BASE}/tournaments/${tournamentId}/standings`;
+    } else if (categoryId) {
+        url = `${API_BASE}/standings/${categoryId}`;
+    } else {
+        url = `${API_BASE}/standings`;
+    }
+    const response = await fetch(url);
+    const standings = await response.json();
+    renderStandings(standings);
+}
+
+function renderStandings(standings) {
+    const tbody = document.querySelector('#standingsTable tbody');
+    tbody.innerHTML = '';
+
+    if (standings.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">No se encontraron resultados</td></tr>';
+        return;
+    }
+
+    standings.forEach((standing, index) => {
+        const row = `
+            <tr>
+                <td><strong>${index + 1}</strong></td>
+                <td>${standing.driverName}</td>
+                <td>${standing.driverNumber}</td>
+                <td><strong>${standing.totalPoints}</strong></td>
+                <td>${standing.racesCount}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function renderDrivers(categoryFilter = '') {
+    const tbody = document.querySelector('#driversTable tbody');
+    tbody.innerHTML = '';
+
+    const filteredDrivers = categoryFilter
+        ? drivers.filter(d => d.categoryId === categoryFilter)
+        : drivers;
+
+    if (filteredDrivers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px; color: #999;">No se encontraron pilotos</td></tr>';
+        return;
+    }
+
+    filteredDrivers.forEach(driver => {
+        const categoryName = categories.find(c => c.id === driver.categoryId)?.name || 'Unknown';
+        const row = `
+            <tr>
+                <td>${driver.id}</td>
+                <td>${driver.name}</td>
+                <td>${driver.number}</td>
+                <td>${categoryName}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function renderTournaments() {
+    const tbody = document.querySelector('#tournamentsTable tbody');
+    tbody.innerHTML = '';
+
+    tournaments.forEach(tournament => {
+        const row = `
+            <tr>
+                <td><strong>${tournament.name}</strong></td>
+                <td>${tournament.description}</td>
+                <td>${tournament.startDate}</td>
+                <td>${tournament.endDate}</td>
+                <td>
+                    <button class="btn-view" onclick="viewTournamentStandings('${tournament.id}', '${tournament.name}')">Ver Clasificación</button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function renderRaces(tournamentFilter = '') {
+    const tbody = document.querySelector('#racesTable tbody');
+    tbody.innerHTML = '';
+
+    if (!tournamentFilter) {
+        showEmptyRaces();
+        return;
+    }
+
+    const filteredRaces = races.filter(r => r.tournamentId === tournamentFilter);
+
+    if (filteredRaces.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">No se encontraron carreras</td></tr>';
+        return;
+    }
+
+    filteredRaces.forEach(race => {
+        const categoryName = categories.find(c => c.id === race.categoryId)?.name || 'Unknown';
+        const tournamentName = tournaments.find(t => t.id === race.tournamentId)?.name || '-';
+        const row = `
+            <tr>
+                <td>${race.name}</td>
+                <td>${race.date}</td>
+                <td>${race.location}</td>
+                <td>${categoryName}</td>
+                <td>${tournamentName}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function renderResults(raceFilter = '') {
+    const tbody = document.querySelector('#resultsTable tbody');
+    tbody.innerHTML = '';
+
+    if (!raceFilter) {
+        showEmptyResults();
+        return;
+    }
+
+    const filteredResults = results.filter(r => r.raceId === raceFilter);
+
+    if (filteredResults.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px; color: #999;">No se encontraron resultados</td></tr>';
+        return;
+    }
+
+    filteredResults.forEach(result => {
+        const race = races.find(r => r.id === result.raceId);
+        const driver = drivers.find(d => d.id === result.driverId);
+        const row = `
+            <tr>
+                <td>${race?.name || 'Unknown'}</td>
+                <td>${driver?.name || 'Unknown'}</td>
+                <td>${result.position}</td>
+                <td>${result.points}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function populateFilters() {
+    const tournamentFilter = document.getElementById('tournamentFilter');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const raceFilter = document.getElementById('raceFilter');
+    const raceTournamentFilter = document.getElementById('raceTournamentFilter');
+    const driverCategoryFilter = document.getElementById('driverCategoryFilter');
+
+    tournamentFilter.innerHTML = '<option value="">Todos los Campeonatos</option>';
+    tournaments.forEach(t => {
+        tournamentFilter.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+    });
+
+    categoryFilter.innerHTML = '<option value="">Todas las Categorías</option>';
+    categories.forEach(cat => {
+        categoryFilter.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    });
+
+    raceFilter.innerHTML = '<option value="">Todas las Carreras</option>';
+    races.forEach(race => {
+        raceFilter.innerHTML += `<option value="${race.id}">${race.name} (${race.date})</option>`;
+    });
+
+    raceTournamentFilter.innerHTML = '<option value="">Todos los Campeonatos</option>';
+    tournaments.forEach(t => {
+        raceTournamentFilter.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+    });
+
+    driverCategoryFilter.innerHTML = '<option value="">Todas las Categorías</option>';
+    categories.forEach(cat => {
+        driverCategoryFilter.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    });
+
+    tournamentFilter.addEventListener('change', (e) => {
+        const tournamentId = e.target.value;
+        const categoryId = categoryFilter.value;
+        if (tournamentId && categoryId) {
+            loadStandings(categoryId, tournamentId);
+        } else {
+            showEmptyStandings();
+        }
+    });
+
+    categoryFilter.addEventListener('change', (e) => {
+        const categoryId = e.target.value;
+        const tournamentId = tournamentFilter.value;
+        if (categoryId && tournamentId) {
+            loadStandings(categoryId, tournamentId);
+        } else {
+            showEmptyStandings();
+        }
+    });
+
+    raceFilter.addEventListener('change', (e) => {
+        renderResults(e.target.value);
+    });
+
+    raceTournamentFilter.addEventListener('change', (e) => {
+        renderRaces(e.target.value);
+    });
+
+    driverCategoryFilter.addEventListener('change', (e) => {
+        renderDrivers(e.target.value);
+    });
+}
+
+function viewTournamentStandings(tournamentId, tournamentName) {
+    switchTab('standings');
+    document.getElementById('tournamentFilter').value = tournamentId;
+    loadStandings('', tournamentId);
+}

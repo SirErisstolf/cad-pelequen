@@ -1,0 +1,119 @@
+.empty-message {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+    font-size: 1.2em;
+}
+
+.category-section {
+    margin-bottom: 50px;
+    animation: fadeIn 0.5s;
+}
+
+.category-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px 10px 0 0;
+    margin-bottom: 0;
+}
+
+.category-header h2 {
+    margin: 0;
+    font-size: 1.8em;
+}
+
+.races-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 20px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 0 0 10px 10px;
+}
+
+.race-card {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.race-header {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    padding: 15px;
+}
+
+.race-header h3 {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.race-header .race-date {
+    font-size: 0.9em;
+    opacity: 0.9;
+    margin-top: 5px;
+}
+
+.standings-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.standings-table thead {
+    background: #f0f0f0;
+}
+
+.standings-table th {
+    padding: 10px;
+    text-align: left;
+    font-size: 0.9em;
+    font-weight: bold;
+    color: #333;
+}
+
+.standings-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    font-size: 0.9em;
+}
+
+.standings-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.standings-table tbody tr:nth-child(1) {
+    background: #ffd70033;
+}
+
+.standings-table tbody tr:nth-child(2) {
+    background: #c0c0c033;
+}
+
+.standings-table tbody tr:nth-child(3) {
+    background: #cd7f3233;
+}
+
+.pos-column {
+    width: 40px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.points-column {
+    width: 60px;
+    text-align: center;
+    font-weight: bold;
+    color: #667eea;
+}
+
+@media (max-width: 768px) {
+    .races-grid {
+        grid-template-columns: 1fr;
+    }
+
+    header h1 {
+        font-size: 1.5em;
+    }
+}

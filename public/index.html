@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Club Automovilistico Deportivo La Isla de Pelequén</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-logo">
+                <a href="/"><img src="/cad_logo.jpg" alt="CAD Logo" class="logo"></a>
+                <h1>Club Automovilistico Deportivo La Isla de Pelequén</h1>
+            </div>
+            <!-- NAVIGATION MENU - COMMENTED OUT - TO RE-ENABLE, UNCOMMENT THIS SECTION
+            <nav>
+                <button class="tab-btn" data-tab="tournaments">Campeonatos</button>
+                <button class="tab-btn" data-tab="standings">Clasificación</button>
+                <button class="tab-btn" data-tab="drivers">Pilotos</button>
+                <button class="tab-btn" data-tab="races">Carreras</button>
+                <button class="tab-btn" data-tab="results">Resultados</button>
+            </nav>
+            -->
+        </header>
+
+        <main>
+            <div id="dashboard" class="tab-content active">
+                <h2>Bienvenido al Club Automovilistico Deportivo La Isla de Pelequén</h2>
+                <div class="filter-section">
+                    <label for="dashboardTournamentFilter">Campeonato:</label>
+                    <select id="dashboardTournamentFilter">
+                        <option value="">Seleccione un campeonato...</option>
+                    </select>
+                </div>
+                <div id="dashboardContent"></div>
+            </div>
+
+            <div id="tournaments" class="tab-content">
+                <h2>Campeonatos</h2>
+                <table id="tournamentsTable">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Fecha Inicio</th>
+                            <th>Fecha Fin</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="standings" class="tab-content">
+                <h2>Clasificación del Campeonato</h2>
+                <div class="filter-section">
+                    <label for="tournamentFilter">Campeonato:</label>
+                    <select id="tournamentFilter">
+                        <option value="">Todos los Campeonatos</option>
+                    </select>
+                    <label for="categoryFilter" style="margin-left: 20px;">Categoría:</label>
+                    <select id="categoryFilter">
+                        <option value="">Todas las Categorías</option>
+                    </select>
+                </div>
+                <table id="standingsTable">
+                    <thead>
+                        <tr>
+                            <th>Pos</th>
+                            <th>Piloto</th>
+                            <th>Número</th>
+                            <th>Puntos</th>
+                            <th>Carreras</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="drivers" class="tab-content">
+                <h2>Pilotos</h2>
+                <div class="filter-section">
+                    <label for="driverCategoryFilter">Filtrar por Categoría:</label>
+                    <select id="driverCategoryFilter">
+                        <option value="">Todas las Categorías</option>
+                    </select>
+                </div>
+                <table id="driversTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Número</th>
+                            <th>Categoría</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="races" class="tab-content">
+                <h2>Carreras</h2>
+                <div class="filter-section">
+                    <label for="raceTournamentFilter">Filtrar por Campeonato:</label>
+                    <select id="raceTournamentFilter">
+                        <option value="">Todos los Campeonatos</option>
+                    </select>
+                </div>
+                <table id="racesTable">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Fecha</th>
+                            <th>Ubicación</th>
+                            <th>Categoría</th>
+                            <th>Campeonato</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="results" class="tab-content">
+                <h2>Resultados de Carreras</h2>
+                <div class="filter-section">
+                    <label for="raceFilter">Filtrar por Carrera:</label>
+                    <select id="raceFilter">
+                        <option value="">Todas las Carreras</option>
+                    </select>
+                </div>
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Carrera</th>
+                            <th>Piloto</th>
+                            <th>Posición</th>
+                            <th>Puntos</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

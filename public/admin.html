@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Club Automovilistico Deportivo La Isla de Pelequén</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-logo">
+                <a href="/"><img src="/cad_logo.jpg" alt="CAD Logo" class="logo"></a>
+                <h1>CAD Isla de Pelequen - Admin Portal</h1>
+            </div>
+            <div class="header-actions">
+                <a href="/" class="admin-link">👁️ Ir al sitio público</a>
+            </div>
+            <nav>
+                <button class="tab-btn active" data-tab="tournaments">Campeonatos</button>
+                <button class="tab-btn" data-tab="drivers">Pilotos</button>
+                <button class="tab-btn" data-tab="races">Carreras</button>
+                <button class="tab-btn" data-tab="results">Resultados</button>
+                <button class="tab-btn" data-tab="categories">Categorías</button>
+            </nav>
+        </header>
+
+        <main>
+            <div id="tournaments" class="tab-content active">
+                <h2>Gestionar Campeonatos</h2>
+                <button class="btn-add" onclick="showTournamentForm()">+ Agregar Campeonato</button>
+                <div id="tournamentForm" class="form-container" style="display: none;">
+                    <h3>Agregar/Editar Campeonato</h3>
+                    <input type="hidden" id="tournamentId">
+                    <input type="text" id="tournamentName" placeholder="Nombre del Campeonato" required>
+                    <input type="text" id="tournamentDescription" placeholder="Descripción" required>
+                    <input type="date" id="tournamentStartDate" placeholder="Fecha Inicio" required>
+                    <input type="date" id="tournamentEndDate" placeholder="Fecha Fin" required>
+                    <div class="form-actions">
+                        <button onclick="saveTournament()">Guardar</button>
+                        <button onclick="cancelTournamentForm()">Cancelar</button>
+                    </div>
+                </div>
+                <table id="tournamentsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Fecha Inicio</th>
+                            <th>Fecha Fin</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="drivers" class="tab-content">
+                <h2>Gestionar Pilotos</h2>
+                <button class="btn-add" onclick="showDriverForm()">+ Agregar Piloto</button>
+                <div class="filter-section">
+                    <label for="adminDriverCategoryFilter">Filtrar por Categoría:</label>
+                    <select id="adminDriverCategoryFilter">
+                        <option value="">Todas las Categorías</option>
+                    </select>
+                </div>
+                <div id="driverForm" class="form-container" style="display: none;">
+                    <h3>Agregar/Editar Piloto</h3>
+                    <input type="hidden" id="driverId">
+                    <input type="text" id="driverName" placeholder="Nombre del Piloto" required>
+                    <input type="number" id="driverNumber" placeholder="Número de Auto" required>
+                    <select id="driverCategory" required>
+                        <option value="">Seleccionar Categoría</option>
+                    </select>
+                    <div class="form-actions">
+                        <button onclick="saveDriver()">Guardar</button>
+                        <button onclick="cancelDriverForm()">Cancelar</button>
+                    </div>
+                </div>
+                <table id="driversTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Número</th>
+                            <th>Categoría</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="races" class="tab-content">
+                <h2>Gestionar Carreras</h2>
+                <button class="btn-add" onclick="showRaceForm()">+ Agregar Carrera</button>
+                <div id="raceForm" class="form-container" style="display: none;">
+                    <h3>Agregar/Editar Carrera</h3>
+                    <input type="hidden" id="raceId">
+                    <input type="text" id="raceName" placeholder="Nombre de la Carrera" required>
+                    <input type="date" id="raceDate" required>
+                    <input type="text" id="raceLocation" placeholder="Ubicación" required>
+                    <select id="raceCategory" required>
+                        <option value="">Seleccionar Categoría</option>
+                    </select>
+                    <select id="raceTournament">
+                        <option value="">Seleccionar Campeonato (Opcional)</option>
+                    </select>
+                    <div class="form-actions">
+                        <button onclick="saveRace()">Guardar</button>
+                        <button onclick="cancelRaceForm()">Cancelar</button>
+                    </div>
+                </div>
+                <table id="racesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Fecha</th>
+                            <th>Ubicación</th>
+                            <th>Categoría</th>
+                            <th>Campeonato</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="results" class="tab-content">
+                <h2>Gestionar Resultados</h2>
+                <button class="btn-add" onclick="showResultForm()">+ Agregar Resultado</button>
+                <div id="resultForm" class="form-container" style="display: none;">
+                    <h3>Agregar/Editar Resultado</h3>
+                    <input type="hidden" id="resultId">
+                    <select id="resultRace" required>
+                        <option value="">Seleccionar Carrera</option>
+                    </select>
+                    <select id="resultDriver" required>
+                        <option value="">Seleccionar Piloto</option>
+                    </select>
+                    <input type="number" id="resultPosition" placeholder="Posición" required>
+                    <input type="number" id="resultPoints" placeholder="Puntos" required>
+                    <div class="form-actions">
+                        <button onclick="saveResult()">Guardar</button>
+                        <button onclick="cancelResultForm()">Cancelar</button>
+                    </div>
+                </div>
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Carrera</th>
+                            <th>Piloto</th>
+                            <th>Posición</th>
+                            <th>Puntos</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="categories" class="tab-content">
+                <h2>Gestionar Categorías</h2>
+                <button class="btn-add" onclick="showCategoryForm()">+ Agregar Categoría</button>
+                <div id="categoryForm" class="form-container" style="display: none;">
+                    <h3>Agregar/Editar Categoría</h3>
+                    <input type="hidden" id="categoryId">
+                    <input type="text" id="categoryName" placeholder="Nombre de la Categoría" required>
+                    <input type="text" id="categoryDescription" placeholder="Descripción" required>
+                    <div class="form-actions">
+                        <button onclick="saveCategory()">Guardar</button>
+                        <button onclick="cancelCategoryForm()">Cancelar</button>
+                    </div>
+                </div>
+                <table id="categoriesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="/admin.js"></script>
+    <script src="/admin-tournaments.js"></script>
+</body>
+</html>
