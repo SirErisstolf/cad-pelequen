@@ -1,6 +1,6 @@
-# Club Automovilistico Deportivo La Isla de Pelequén
+# Club Automovilismo Deportivo La Isla de Pelequén
 
-Sistema de gestión de campeonatos, clasificaciones y resultados del Club Automovilistico Deportivo La Isla de Pelequén.
+Sistema de gestión de campeonatos, clasificaciones y resultados del Club Automovilismo Deportivo La Isla de Pelequén.
 
 ## Features
 

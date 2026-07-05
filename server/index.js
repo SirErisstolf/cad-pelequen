@@ -40,7 +40,7 @@ app.get('/admin', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🏁 Club Automovilistico Deportivo La Isla de Pelequén running on http://localhost:${PORT}`);
+  console.log(`🏁 Club Automovilismo Deportivo La Isla de Pelequén running on http://localhost:${PORT}`);
   console.log(`   Public view: http://localhost:${PORT}`);
   console.log(`   Admin panel: http://localhost:${PORT}/admin`);
 });
