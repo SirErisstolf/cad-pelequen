@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupTabs();
     loadAllData();
     loadYouTubeGallery();
+    loadCalendar();
 });
 
 function setupTabs() {
@@ -548,5 +549,94 @@ function renderGallery(filter) {
         }
 
         galleryContainer.appendChild(videoItem);
+    });
+}
+
+async function loadCalendar() {
+    try {
+        const [tournamentsResponse, racesResponse, categoriesResponse] = await Promise.all([
+            fetch(`${API_BASE}/tournaments`),
+            fetch(`${API_BASE}/races`),
+            fetch(`${API_BASE}/categories`)
+        ]);
+
+        const tournaments = await tournamentsResponse.json();
+        const allRaces = await racesResponse.json();
+        const allCategories = await categoriesResponse.json();
+
+        renderCalendar(tournaments, allRaces, allCategories);
+    } catch (error) {
+        console.error('Error loading calendar:', error);
+        document.getElementById('calendario-list').innerHTML = '<p style="text-align: center; color: #999;">Error al cargar el calendario</p>';
+    }
+}
+
+function renderCalendar(tournaments, allRaces, allCategories) {
+    const container = document.getElementById('calendario-list');
+
+    if (!tournaments || tournaments.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999;">No hay campeonatos programados</p>';
+        return;
+    }
+
+    container.innerHTML = '';
+
+    tournaments.forEach(tournament => {
+        const tournamentCard = document.createElement('div');
+        tournamentCard.className = 'calendar-card';
+
+        const startDate = new Date(tournament.startDate).toLocaleDateString('es-ES', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        const endDate = new Date(tournament.endDate).toLocaleDateString('es-ES', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        // Filter races for this tournament and Moto Promocional category (categoryId: 1)
+        const tournamentRaces = allRaces.filter(race =>
+            race.tournamentId === tournament.id && race.categoryId === '1' && race.date
+        );
+
+        // Sort races by date
+        tournamentRaces.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        let racesHTML = '';
+        if (tournamentRaces.length > 0) {
+            racesHTML = '<div class="calendar-fechas"><h4>Fechas (Moto Promocional):</h4><ul class="fechas-list">';
+            tournamentRaces.forEach(race => {
+                const raceDate = new Date(race.date).toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                const raceName = race.name.replace(' - Moto Promocional', '');
+                racesHTML += `<li><strong>${raceName}:</strong> ${raceDate}</li>`;
+            });
+            racesHTML += '</ul></div>';
+        }
+
+        tournamentCard.innerHTML = `
+            <div class="calendar-header">
+                <h3>${tournament.name}</h3>
+            </div>
+            <div class="calendar-body">
+                ${tournament.description ? `<p class="calendar-description">${tournament.description}</p>` : ''}
+                <div class="calendar-dates">
+                    <div class="calendar-date-item">
+                        <strong>📅 Inicio:</strong> ${startDate}
+                    </div>
+                    <div class="calendar-date-item">
+                        <strong>🏁 Fin:</strong> ${endDate}
+                    </div>
+                </div>
+                ${racesHTML}
+            </div>
+        `;
+
+        container.appendChild(tournamentCard);
     });
 }

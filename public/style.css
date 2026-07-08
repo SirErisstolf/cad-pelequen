@@ -774,6 +774,105 @@ button.btn-view:hover {
     transform: translateY(0);
 }
 
+/* Calendar Styles */
+.calendario-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.calendar-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: all 0.3s;
+}
+
+.calendar-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.calendar-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+}
+
+.calendar-header h3 {
+    margin: 0;
+    font-size: 1.5em;
+}
+
+.calendar-body {
+    padding: 20px;
+}
+
+.calendar-description {
+    color: #666;
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+.calendar-dates {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.calendar-date-item {
+    flex: 1;
+    min-width: 200px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+}
+
+.calendar-date-item strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #2c3e50;
+}
+
+.calendar-fechas {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px solid #f0f0f0;
+}
+
+.calendar-fechas h4 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 1.2em;
+}
+
+.fechas-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.fechas-list li {
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border-left: 3px solid #667eea;
+    transition: all 0.2s;
+}
+
+.fechas-list li:hover {
+    background: #e9ecef;
+    transform: translateX(5px);
+}
+
+.fechas-list li strong {
+    color: #667eea;
+    margin-right: 5px;
+}
+
 @media (max-width: 768px) {
     header h1 {
         font-size: 1.8em;
