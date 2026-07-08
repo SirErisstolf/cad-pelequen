@@ -604,6 +604,11 @@ button.btn-view:hover {
     text-transform: uppercase;
 }
 
+.spec-table .section-col + .param-col {
+    text-align: right;
+    padding-right: 15px;
+}
+
 .spec-table .cat-col {
     font-weight: bold;
     text-align: center;
@@ -612,6 +617,14 @@ button.btn-view:hover {
 
 .spec-table .text-left {
     text-align: left !important;
+}
+
+/* Map Container */
+.map-container {
+    margin-top: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
 }
 
 @media (max-width: 768px) {
