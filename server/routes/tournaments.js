@@ -66,8 +66,8 @@ router.get('/:id/standings', async (req, res) => {
         const driver = drivers.find(d => d.id === driverId);
         standings[driverId] = {
           driverId,
-          driverName: driver?.name || 'Unknown',
-          driverNumber: driver?.number || '',
+          driverName: driver ? driver.name : 'Unknown',
+          driverNumber: driver ? driver.number : '',
           totalPoints: 0,
           racesCount: 0
         };

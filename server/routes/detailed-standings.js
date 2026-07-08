@@ -23,7 +23,7 @@ router.get('/tournament/:tournamentId', async (req, res) => {
         const category = categories.find(c => c.id === categoryId);
         categoriesData[categoryId] = {
           categoryId,
-          categoryName: category?.name || 'Unknown',
+          categoryName: category ? category.name : 'Unknown',
           races: [],
           drivers: {}
         };
@@ -50,8 +50,8 @@ router.get('/tournament/:tournamentId', async (req, res) => {
         const driver = drivers.find(d => d.id === driverId);
         categoriesData[categoryId].drivers[driverId] = {
           driverId,
-          driverName: driver?.name || 'Unknown',
-          driverNumber: driver?.number || '',
+          driverName: driver ? driver.name : 'Unknown',
+          driverNumber: driver ? driver.number : '',
           racePoints: {},
           totalPoints: 0
         };
