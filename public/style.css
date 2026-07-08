@@ -873,38 +873,72 @@ button.btn-view:hover {
     margin-right: 5px;
 }
 
-/* Historia Photo Gallery */
-.historia-gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 20px;
-    margin-top: 20px;
+/* Historia with Images Layout */
+.historia-with-images {
+    max-width: 1200px;
+    margin: 0 auto;
 }
 
-.historia-photo {
-    position: relative;
-    overflow: hidden;
+.historia-section {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    margin-bottom: 40px;
+    padding: 20px;
+    background: #f8f9fa;
     border-radius: 12px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s;
-    cursor: pointer;
 }
 
-.historia-photo:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+.historia-section.reverse {
+    flex-direction: row-reverse;
+    background: white;
 }
 
-.historia-photo img {
+.historia-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.historia-text h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 1.4em;
+}
+
+.historia-text p {
+    line-height: 1.8;
+    color: #555;
+    margin-bottom: 15px;
+}
+
+.historia-image {
+    flex: 0 0 45%;
+    max-width: 500px;
+}
+
+.historia-image img {
     width: 100%;
-    height: 250px;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.3s;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    transition: transform 0.3s, box-shadow 0.3s;
 }
 
-.historia-photo:hover img {
-    transform: scale(1.05);
+.historia-image img:hover {
+    transform: scale(1.03);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 768px) {
+    .historia-section,
+    .historia-section.reverse {
+        flex-direction: column;
+    }
+
+    .historia-image {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
 }
 
 @media (max-width: 768px) {
