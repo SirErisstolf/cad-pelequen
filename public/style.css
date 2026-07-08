@@ -873,6 +873,40 @@ button.btn-view:hover {
     margin-right: 5px;
 }
 
+/* Historia Photo Gallery */
+.historia-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.historia-photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.historia-photo:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.historia-photo img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s;
+}
+
+.historia-photo:hover img {
+    transform: scale(1.05);
+}
+
 @media (max-width: 768px) {
     header h1 {
         font-size: 1.8em;
