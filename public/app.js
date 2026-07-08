@@ -606,7 +606,7 @@ function renderCalendar(tournaments, allRaces, allCategories) {
 
         let racesHTML = '';
         if (tournamentRaces.length > 0) {
-            racesHTML = '<div class="calendar-fechas"><h4>Fechas (Moto Promocional):</h4><ul class="fechas-list">';
+            racesHTML = '<div class="calendar-fechas"><h4>Fechas:</h4><ul class="fechas-list">';
             tournamentRaces.forEach(race => {
                 const raceDate = new Date(race.date).toLocaleDateString('es-ES', {
                     year: 'numeric',
