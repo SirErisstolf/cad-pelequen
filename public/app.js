@@ -423,16 +423,30 @@ let allGalleryItems = [];
 function loadYouTubeGallery() {
     // All media content - mark each with platform type
     allGalleryItems = [
-        { id: 'GSb9brhovuk', title: 'Una prueba en el circuito Súper-Prime en el Autódromo la Isla Pelequen', date: '29 de Junio, 2026', platform: 'youtube' },
-        { id: 'hVFjXzNeNus', title: 'FINAL CAMPEONATO DE VERANO 2025 CAD LA ISLA DE PELEQUEN', date: '16 de Junio, 2025', platform: 'youtube' },
-        { id: 'qmtgJlWfZt0', title: 'Autodromo La Isla de Pelequén vivo su tercera fecha del Campeonato', date: '28 de Marzo, 2025', platform: 'youtube' },
-        { id: '1pf8KIkWzBg', title: 'Inauguración Autodromo La Isla de Pelequen', date: '28 de Diciembre, 2024', platform: 'youtube' },
-        { id: '9jKAN2U4lDs', title: 'Primera fecha Campeonato de verano Autodromo La Isla de Pelequen', date: '3 de Febrero, 2025', platform: 'youtube' }
-        // Add Instagram and Facebook posts here with platform: 'instagram' or platform: 'facebook'
+        // YouTube videos
+        { id: 'GSb9brhovuk', title: 'Una prueba en el circuito Súper-Prime en el Autódromo la Isla Pelequen', date: '29 de Junio, 2026', timestamp: new Date('2026-06-29'), platform: 'youtube' },
+        { id: 'hVFjXzNeNus', title: 'FINAL CAMPEONATO DE VERANO 2025 CAD LA ISLA DE PELEQUEN', date: '16 de Junio, 2025', timestamp: new Date('2025-06-16'), platform: 'youtube' },
+        { id: 'qmtgJlWfZt0', title: 'Autodromo La Isla de Pelequén vivo su tercera fecha del Campeonato', date: '28 de Marzo, 2025', timestamp: new Date('2025-03-28'), platform: 'youtube' },
+        { id: '9jKAN2U4lDs', title: 'Primera fecha Campeonato de verano Autodromo La Isla de Pelequen', date: '3 de Febrero, 2025', timestamp: new Date('2025-02-03'), platform: 'youtube' },
+        { id: '1pf8KIkWzBg', title: 'Inauguración Autodromo La Isla de Pelequen', date: '28 de Diciembre, 2024', timestamp: new Date('2024-12-28'), platform: 'youtube' },
+
+        // Instagram reels
+        { id: 'DaO06XLt1Xb', title: 'Autódromo La Isla', date: '8 de Julio, 2026', timestamp: new Date('2026-07-08'), platform: 'instagram' },
+        { id: 'DZIbKrjxRXx', title: 'Autódromo La Isla', date: '15 de Marzo, 2025', timestamp: new Date('2025-03-15'), platform: 'instagram' },
+        { id: 'DYss1Rutc17', title: 'Autódromo La Isla', date: '20 de Febrero, 2025', timestamp: new Date('2025-02-20'), platform: 'instagram' },
+        { id: 'DXIuHPcjXfa', title: 'Autódromo La Isla', date: '25 de Enero, 2025', timestamp: new Date('2025-01-25'), platform: 'instagram' },
+
+        // Facebook posts
+        { id: '17s6Dro68X', url: 'https://www.facebook.com/share/v/17s6Dro68X/', title: 'Video - Autódromo La Isla', date: '29 de Junio, 2026', timestamp: new Date('2026-06-29'), platform: 'facebook', type: 'video' },
+        { id: '1EUHfqbscn', url: 'https://www.facebook.com/share/r/1EUHfqbscn/', title: 'Video - Autódromo La Isla', date: '11 de Junio, 2026', timestamp: new Date('2026-06-11'), platform: 'facebook', type: 'video' },
+        { id: 'pfbid0XBTFgwAYynQryNrLZri5BDvEjK2YwhwseicGdyTB781kKyo2a9qHc3Gj3r5ztLSal', embedUrl: 'https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fpermalink.php%3Fstory_fbid%3Dpfbid0XBTFgwAYynQryNrLZri5BDvEjK2YwhwseicGdyTB781kKyo2a9qHc3Gj3r5ztLSal%26id%3D100077403245888&show_text=true&width=500', title: 'Autódromo La Isla - Facebook', date: '8 de Junio, 2026', timestamp: new Date('2026-06-08'), platform: 'facebook', type: 'post' }
     ];
 
+    // Sort by date (newest first)
+    allGalleryItems.sort((a, b) => b.timestamp - a.timestamp);
+
     setupGalleryFilters();
-    renderGallery('all');
+    renderGallery('youtube');
 }
 
 function setupGalleryFilters() {
@@ -484,23 +498,53 @@ function renderGallery(filter) {
                 </div>
             `;
         } else if (item.platform === 'instagram') {
-            // Instagram embed (to be implemented)
             videoItem.innerHTML = `
-                <div class="instagram-embed">Instagram post: ${item.id}</div>
+                <iframe
+                    src="https://www.instagram.com/reel/${item.id}/embed"
+                    frameborder="0"
+                    scrolling="no"
+                    allowtransparency="true"
+                    style="width: 100%; min-height: 400px; border: none;">
+                </iframe>
                 <div class="video-info">
                     <h3>${item.title}</h3>
                     <p class="video-date"><strong>📅 ${item.date}</strong></p>
                 </div>
             `;
         } else if (item.platform === 'facebook') {
-            // Facebook embed (to be implemented)
-            videoItem.innerHTML = `
-                <div class="facebook-embed">Facebook post: ${item.id}</div>
-                <div class="video-info">
-                    <h3>${item.title}</h3>
-                    <p class="video-date"><strong>📅 ${item.date}</strong></p>
-                </div>
-            `;
+            if (item.type === 'video') {
+                // Clickable preview card for videos
+                videoItem.innerHTML = `
+                    <a href="${item.url}" target="_blank" class="facebook-video-link">
+                        <div class="facebook-video-preview">
+                            <div class="facebook-play-icon">▶</div>
+                            <div class="facebook-overlay">
+                                <span>Ver video en Facebook</span>
+                            </div>
+                        </div>
+                    </a>
+                    <div class="video-info">
+                        <h3>${item.title}</h3>
+                        <p class="video-date"><strong>📅 ${item.date}</strong></p>
+                    </div>
+                `;
+            } else {
+                // Embed for regular posts
+                videoItem.innerHTML = `
+                    <iframe
+                        src="${item.embedUrl}"
+                        style="width: 100%; min-height: 400px; border: none; overflow: hidden;"
+                        scrolling="no"
+                        frameborder="0"
+                        allowfullscreen="true"
+                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">
+                    </iframe>
+                    <div class="video-info">
+                        <h3>${item.title}</h3>
+                        <p class="video-date"><strong>📅 ${item.date}</strong></p>
+                    </div>
+                `;
+            }
         }
 
         galleryContainer.appendChild(videoItem);
