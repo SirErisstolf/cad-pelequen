@@ -9,6 +9,7 @@ let tournaments = [];
 document.addEventListener('DOMContentLoaded', () => {
     setupTabs();
     loadAllData();
+    loadYouTubeGallery();
 });
 
 function setupTabs() {
@@ -415,4 +416,93 @@ function viewTournamentStandings(tournamentId, tournamentName) {
     switchTab('standings');
     document.getElementById('tournamentFilter').value = tournamentId;
     loadStandings('', tournamentId);
+}
+
+let allGalleryItems = [];
+
+function loadYouTubeGallery() {
+    // All media content - mark each with platform type
+    allGalleryItems = [
+        { id: 'GSb9brhovuk', title: 'Una prueba en el circuito Súper-Prime en el Autódromo la Isla Pelequen', date: '29 de Junio, 2026', platform: 'youtube' },
+        { id: 'hVFjXzNeNus', title: 'FINAL CAMPEONATO DE VERANO 2025 CAD LA ISLA DE PELEQUEN', date: '16 de Junio, 2025', platform: 'youtube' },
+        { id: 'qmtgJlWfZt0', title: 'Autodromo La Isla de Pelequén vivo su tercera fecha del Campeonato', date: '28 de Marzo, 2025', platform: 'youtube' },
+        { id: '1pf8KIkWzBg', title: 'Inauguración Autodromo La Isla de Pelequen', date: '28 de Diciembre, 2024', platform: 'youtube' },
+        { id: '9jKAN2U4lDs', title: 'Primera fecha Campeonato de verano Autodromo La Isla de Pelequen', date: '3 de Febrero, 2025', platform: 'youtube' }
+        // Add Instagram and Facebook posts here with platform: 'instagram' or platform: 'facebook'
+    ];
+
+    setupGalleryFilters();
+    renderGallery('all');
+}
+
+function setupGalleryFilters() {
+    const filterButtons = document.querySelectorAll('.social-btn[data-filter]');
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // Remove active class from all buttons
+            filterButtons.forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            btn.classList.add('active');
+            // Filter gallery
+            const filter = btn.getAttribute('data-filter');
+            renderGallery(filter);
+        });
+    });
+}
+
+function renderGallery(filter) {
+    const galleryContainer = document.getElementById('video-gallery');
+
+    // Filter items based on platform
+    const filteredItems = filter === 'all'
+        ? allGalleryItems
+        : allGalleryItems.filter(item => item.platform === filter);
+
+    if (filteredItems.length === 0) {
+        galleryContainer.innerHTML = '<p style="text-align: center; color: #999;">No hay contenido disponible para esta plataforma.</p>';
+        return;
+    }
+
+    galleryContainer.innerHTML = '';
+
+    filteredItems.forEach(item => {
+        const videoItem = document.createElement('div');
+        videoItem.className = 'video-item';
+
+        // Render based on platform
+        if (item.platform === 'youtube') {
+            videoItem.innerHTML = `
+                <iframe
+                    src="https://www.youtube.com/embed/${item.id}"
+                    title="${item.title}"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>
+                <div class="video-info">
+                    <h3>${item.title}</h3>
+                    <p class="video-date"><strong>📅 ${item.date}</strong></p>
+                </div>
+            `;
+        } else if (item.platform === 'instagram') {
+            // Instagram embed (to be implemented)
+            videoItem.innerHTML = `
+                <div class="instagram-embed">Instagram post: ${item.id}</div>
+                <div class="video-info">
+                    <h3>${item.title}</h3>
+                    <p class="video-date"><strong>📅 ${item.date}</strong></p>
+                </div>
+            `;
+        } else if (item.platform === 'facebook') {
+            // Facebook embed (to be implemented)
+            videoItem.innerHTML = `
+                <div class="facebook-embed">Facebook post: ${item.id}</div>
+                <div class="video-info">
+                    <h3>${item.title}</h3>
+                    <p class="video-date"><strong>📅 ${item.date}</strong></p>
+                </div>
+            `;
+        }
+
+        galleryContainer.appendChild(videoItem);
+    });
 }
