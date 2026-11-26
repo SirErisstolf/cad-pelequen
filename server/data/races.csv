@@ -1,44 +1,44 @@
-id,name,date,location,categoryId,tournamentId
-1,Fecha 1 - Moto Promocional,2025-11-09,,1,1
-2,Fecha 2 - Moto Promocional,2025-12-14,,1,1
-3,Fecha 3 - Moto Promocional,2026-01-11,,1,1
-4,Fecha 4 - Moto Promocional,2026-02-08,,1,1
-5,Fecha 5 - Moto Promocional,2026-04-05,,1,1
-6,Fecha 1 - Moto Experto,,,2,1
-7,Fecha 2 - Moto Experto,,,2,1
-8,Fecha 3 - Moto Experto,,,2,1
-9,Fecha 4 - Moto Experto,,,2,1
-10,Fecha 5 - Moto Experto,,,2,1
-11,Fecha 1 - 1600 Potenciados,,,3,1
-12,Fecha 2 - 1600 Potenciados,,,3,1
-13,Fecha 3 - 1600 Potenciados,,,3,1
-14,Fecha 4 - 1600 Potenciados,,,3,1
-15,Fecha 5 - 1600 Potenciados,,,3,1
-16,Fecha 1 - 1600 Promocional,,,4,1
-17,Fecha 2 - 1600 Promocional,,,4,1
-18,Fecha 3 - 1600 Promocional,,,4,1
-19,Fecha 4 - 1600 Promocional,,,4,1
-20,Fecha 5 - 1600 Promocional,,,4,1
-21,Fecha 1 - 1600 Estandar,,,6,1
-22,Fecha 2 - 1600 Estandar,,,6,1
-23,Fecha 3 - 1600 Estandar,,,6,1
-24,Fecha 4 - 1600 Estandar,,,6,1
-25,Fecha 5 - 1600 Estandar,,,6,1
-26,Fecha 1 - Fiat 600 Estandar,,,8,1
-27,Fecha 2 - Fiat 600 Estandar,,,8,1
-28,Fecha 3 - Fiat 600 Estandar,,,8,1
-29,Fecha 4 - Fiat 600 Estandar,,,8,1
-30,Fecha 5 - Fiat 600 Estandar,,,8,1
-31,Fecha 1 - Fiat 600 Promocional,,,9,1
-32,Fecha 2 - Fiat 600 Promocional,,,9,1
-33,Fecha 3 - Fiat 600 Promocional,,,9,1
-34,Fecha 4 - Fiat 600 Promocional,,,9,1
-35,Fecha 5 - Fiat 600 Promocional,,,9,1
-36,Fecha 1 - Seniors,,,7,1
-37,Fecha 2 - Seniors,,,7,1
-38,Fecha 3 - Seniors,,,7,1
-39,Fecha 1 - Fiat 600 Potenciados,,,5,1
-40,Fecha 2 - Fiat 600 Potenciados,,,5,1
-41,Fecha 3 - Fiat 600 Potenciados,,,5,1
-42,Fecha 4 - Fiat 600 Potenciados,,,5,1
-43,Fecha 5 - Fiat 600 Potenciados,,,5,1
+id,categoryId,stageId
+1,1,1
+2,1,2
+3,1,3
+4,1,4
+5,1,5
+6,2,1
+7,2,2
+8,2,3
+9,2,4
+10,2,5
+11,3,1
+12,3,2
+13,3,3
+14,3,4
+15,3,5
+16,4,1
+17,4,2
+18,4,3
+19,4,4
+20,4,5
+21,6,1
+22,6,2
+23,6,3
+24,6,4
+25,6,5
+26,8,1
+27,8,2
+28,8,3
+29,8,4
+30,8,5
+31,9,1
+32,9,2
+33,9,3
+34,9,4
+35,9,5
+36,7,1
+37,7,2
+38,7,3
+39,5,1
+40,5,2
+41,5,3
+42,5,4
+43,5,5

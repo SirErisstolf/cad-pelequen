@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV } = require('../utils/csvHandler');
+const { readCSV, readRaces, readFinishedResults } = require('../utils/csvHandler');
 
 router.get('/tournament/:tournamentId', async (req, res) => {
   try {
-    const races = await readCSV('races.csv');
-    const results = await readCSV('results.csv');
+    const races = await readRaces();
+    const results = await readFinishedResults();
     const drivers = await readCSV('drivers.csv');
     const categories = await readCSV('categories.csv');
 
@@ -62,6 +62,7 @@ router.get('/tournament/:tournamentId', async (req, res) => {
       categoriesData[categoryId].races.push({
         raceId: race.id,
         raceName: race.name,
+        stageName: race.stageName,
         raceDate: race.date,
         standings: standingsArray
       });

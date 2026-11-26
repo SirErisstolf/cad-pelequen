@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, writeCSV, getNextId } = require('../utils/csvHandler');
+const { readCSV, writeCSV, getNextId, readRaces, readFinishedResults } = require('../utils/csvHandler');
 
 const FILENAME = 'tournaments.csv';
 const HEADERS = [
@@ -33,9 +33,18 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+router.get('/:id/stages', async (req, res) => {
+  try {
+    const stages = await readCSV('stages.csv');
+    res.json(stages.filter(s => s.tournamentId === req.params.id));
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/:id/races', async (req, res) => {
   try {
-    const races = await readCSV('races.csv');
+    const races = await readRaces();
     const tournamentRaces = races.filter(r => r.tournamentId === req.params.id);
     res.json(tournamentRaces);
   } catch (error) {
@@ -45,8 +54,8 @@ router.get('/:id/races', async (req, res) => {
 
 router.get('/:id/standings', async (req, res) => {
   try {
-    const races = await readCSV('races.csv');
-    const results = await readCSV('results.csv');
+    const races = await readRaces();
+    const results = await readFinishedResults();
     const drivers = await readCSV('drivers.csv');
 
     const categoryId = req.query.categoryId;

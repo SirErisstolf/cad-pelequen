@@ -1,12 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV } = require('../utils/csvHandler');
+const { readCSV, readRaces, readFinishedResults } = require('../utils/csvHandler');
 
 router.get('/:categoryId?', async (req, res) => {
   try {
-    const results = await readCSV('results.csv');
+    const results = await readFinishedResults();
     const drivers = await readCSV('drivers.csv');
-    const races = await readCSV('races.csv');
+    const races = await readRaces();
 
     const categoryId = req.params.categoryId;
 

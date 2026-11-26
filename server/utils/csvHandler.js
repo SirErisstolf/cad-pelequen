@@ -35,8 +35,55 @@ function getNextId(items) {
   return maxId + 1;
 }
 
+// Races belong to a stage, and stages belong to a tournament.
+// This reads races and adds fields taken from linked rows, so callers don't
+// have to join them: tournamentId, stageName, date and location from the
+// race's stage, and name from the race's category (races store none of these).
+async function readRaces() {
+  const [races, stages, categories] = await Promise.all([
+    readCSV('races.csv'), readCSV('stages.csv'), readCSV('categories.csv')
+  ]);
+  return races.map(race => {
+    const stage = stages.find(s => s.id === race.stageId);
+    const category = categories.find(c => c.id === race.categoryId);
+    return {
+      ...race,
+      name: category ? category.name : '',
+      date: stage ? stage.date : '',
+      location: stage ? stage.location : '',
+      tournamentId: stage ? stage.tournamentId : '',
+      stageName: stage ? stage.name : ''
+    };
+  });
+}
+
+// results.csv has one row per driver per race. Empty position and points
+// means the driver is registered but has no result yet.
+const RESULTS_HEADERS = [
+  { id: 'id', title: 'id' },
+  { id: 'raceId', title: 'raceId' },
+  { id: 'driverId', title: 'driverId' },
+  { id: 'position', title: 'position' },
+  { id: 'points', title: 'points' },
+  { id: 'registeredAt', title: 'registeredAt' }
+];
+
+function hasResult(row) {
+  return row.position !== undefined && row.position !== '';
+}
+
+// Only the rows that have a result (for standings and result lists)
+async function readFinishedResults() {
+  const rows = await readCSV('results.csv');
+  return rows.filter(hasResult);
+}
+
 module.exports = {
   readCSV,
   writeCSV,
-  getNextId
+  getNextId,
+  readRaces,
+  readFinishedResults,
+  hasResult,
+  RESULTS_HEADERS
 };

@@ -4,6 +4,7 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const SERVER_START_TIME = new Date();
 
 app.use(cors());
 app.use(express.json());
@@ -15,6 +16,8 @@ const resultsRouter = require('./routes/results');
 const categoriesRouter = require('./routes/categories');
 const standingsRouter = require('./routes/standings');
 const tournamentsRouter = require('./routes/tournaments');
+const stagesRouter = require('./routes/stages');
+const registrationsRouter = require('./routes/registrations');
 const standingsByRaceRouter = require('./routes/standings-by-race');
 const detailedStandingsRouter = require('./routes/detailed-standings');
 
@@ -24,8 +27,25 @@ app.use('/api/results', resultsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/standings', standingsRouter);
 app.use('/api/tournaments', tournamentsRouter);
+app.use('/api/stages', stagesRouter);
+app.use('/api/registrations', registrationsRouter);
 app.use('/api/standings-by-race', standingsByRaceRouter);
 app.use('/api/detailed-standings', detailedStandingsRouter);
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    startTime: SERVER_START_TIME,
+    uptime: Math.floor(process.uptime()),
+    version: '1.0.1'
+  });
+});
+
+app.get('/api/version', (req, res) => {
+  res.json({
+    version: 1
+  });
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));

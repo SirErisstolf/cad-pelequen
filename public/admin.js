@@ -1,15 +1,95 @@
 const API_BASE = '/api';
 
+// "Fecha 1 - Moto Promocional": the race's Fecha (stage) plus its name
+function raceLabel(race) {
+    if (!race) return 'Unknown';
+    return race.stageName ? `${race.stageName} - ${race.name}` : race.name;
+}
+
 let categories = [];
 let drivers = [];
 let races = [];
 let results = [];
 let tournaments = [];
+let stages = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     setupTabs();
-    loadAllData();
+    // Pilotos form: format the RUT while typing; Guardar stays disabled until it's valid
+    attachRutInput(document.getElementById('driverRut'), valid => {
+        const input = document.getElementById('driverRut');
+        document.getElementById('driverSaveBtn').disabled = !valid;
+        document.getElementById('driverRutHint').hidden = valid || input.value === '';
+    });
+    // Keep the address in sync with the filters, and react to back/forward
+    Object.values(URL_FILTERS).forEach(id => {
+        document.getElementById(id).addEventListener('change', () => saveStateToUrl());
+    });
+    window.addEventListener('popstate', applyStateFromUrl);
+    applyTabFromUrl();
+    loadAllData().then(applyStateFromUrl);
 });
+
+// The current tab and filters live in the address (e.g.
+// /admin#tab=results&resultStage=2), so a refresh opens the same view.
+const URL_FILTERS = {
+    tournament: 'adminStageTournamentFilter',
+    driverCategory: 'adminDriverCategoryFilter',
+    resultStage: 'adminResultStageFilter',
+    resultCategory: 'adminResultCategoryFilter'
+};
+let applyingUrlState = false;
+
+function currentTab() {
+    return document.querySelector('.tab-btn.active')?.getAttribute('data-tab') || 'tournaments';
+}
+
+function saveStateToUrl({ newEntry = false } = {}) {
+    if (applyingUrlState) return;
+    const params = new URLSearchParams();
+    params.set('tab', currentTab());
+    for (const [key, id] of Object.entries(URL_FILTERS)) {
+        const value = document.getElementById(id).value;
+        if (value) params.set(key, value);
+    }
+    const hash = '#' + params.toString();
+    if (location.hash === hash) return;
+    if (newEntry) history.pushState(null, '', hash);
+    else history.replaceState(null, '', hash);
+}
+
+function urlParams() {
+    return new URLSearchParams(location.hash.slice(1));
+}
+
+function applyTabFromUrl() {
+    const tab = urlParams().get('tab');
+    if (tab && document.getElementById(tab) && document.querySelector(`[data-tab="${tab}"]`)) {
+        applyingUrlState = true;
+        switchTab(tab);
+        applyingUrlState = false;
+    }
+}
+
+// Needs the dropdowns filled, so it runs after the data has loaded
+function applyStateFromUrl() {
+    applyTabFromUrl();
+    const params = urlParams();
+    applyingUrlState = true;
+    for (const [key, id] of Object.entries(URL_FILTERS)) {
+        const select = document.getElementById(id);
+        const value = params.get(key) || '';
+        // Ignore values that no longer exist (e.g. a deleted Fecha)
+        select.value = [...select.options].some(o => o.value === value) ? value : '';
+    }
+    applyingUrlState = false;
+    renderDrivers();
+    renderStages(document.getElementById('adminStageTournamentFilter').value);
+    renderResults();
+    populateRegistrationSelects();   // narrows the Fecha filter to the tournament
+    renderRegistrations();
+    saveStateToUrl();
+}
 
 function setupTabs() {
     const tabButtons = document.querySelectorAll('.tab-btn');
@@ -27,15 +107,24 @@ function switchTab(tabName) {
 
     document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
     document.getElementById(tabName).classList.add('active');
+    // A new tab is a new history entry, so the browser's back button returns to the previous tab
+    saveStateToUrl({ newEntry: true });
 }
 
 async function loadAllData() {
     await loadCategories();
     await loadTournaments();
+    await loadStages();
     await loadDrivers();
     await loadRaces();
     await loadResults();
+    await loadRegistrations();
     populateSelects();
+    renderStages(document.getElementById('adminStageTournamentFilter').value);
+    populateResultFilters();
+    renderResults();
+    populateRegistrationSelects();
+    renderRegistrations();
 }
 
 async function loadTournaments() {
@@ -88,7 +177,7 @@ function renderCategories() {
     });
 }
 
-function renderDrivers(categoryFilter = '') {
+function renderDrivers(categoryFilter = document.getElementById('adminDriverCategoryFilter').value) {
     const tbody = document.querySelector('#driversTable tbody');
     tbody.innerHTML = '';
 
@@ -97,7 +186,7 @@ function renderDrivers(categoryFilter = '') {
         : drivers;
 
     if (filteredDrivers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">No se encontraron pilotos</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: #999;">No se encontraron pilotos</td></tr>';
         return;
     }
 
@@ -106,6 +195,7 @@ function renderDrivers(categoryFilter = '') {
         const row = `
             <tr>
                 <td>${driver.id}</td>
+                <td>${driver.rut ? rutFormat(driver.rut) : '-'}</td>
                 <td>${driver.name}</td>
                 <td>${driver.number}</td>
                 <td>${categoryName}</td>
@@ -147,14 +237,13 @@ function renderRaces() {
 
     races.forEach(race => {
         const categoryName = categories.find(c => c.id === race.categoryId)?.name || 'Unknown';
+        const stageName = stages.find(s => s.id === race.stageId)?.name || '-';
         const tournamentName = tournaments.find(t => t.id === race.tournamentId)?.name || '-';
         const row = `
             <tr>
                 <td>${race.id}</td>
-                <td>${race.name}</td>
-                <td>${race.date}</td>
-                <td>${race.location}</td>
                 <td>${categoryName}</td>
+                <td>${stageName}</td>
                 <td>${tournamentName}</td>
                 <td>
                     <button class="edit" onclick="editRace(${race.id})">Editar</button>
@@ -166,16 +255,42 @@ function renderRaces() {
     });
 }
 
+// Fechas in calendar order: by date, then id (Fechas without a date go last)
+function sortedStages() {
+    return [...stages].sort((a, b) =>
+        (a.date || '9999').localeCompare(b.date || '9999') || parseInt(a.id) - parseInt(b.id));
+}
+
 function renderResults() {
     const tbody = document.querySelector('#resultsTable tbody');
     tbody.innerHTML = '';
 
-    results.forEach(result => {
-        const race = races.find(r => r.id === result.raceId);
+    const stageFilter = document.getElementById('adminResultStageFilter')?.value || '';
+    const categoryFilter = document.getElementById('adminResultCategoryFilter')?.value || '';
+    const stageOrder = Object.fromEntries(sortedStages().map((s, i) => [s.id, i]));
+
+    const rows = results
+        .map(result => ({ result, race: races.find(r => r.id === result.raceId) }))
+        .filter(({ race }) =>
+            (!stageFilter || race?.stageId === stageFilter) &&
+            (!categoryFilter || race?.categoryId === categoryFilter))
+        // Sort by Fecha, then category, then finishing position
+        .sort((a, b) =>
+            (stageOrder[a.race?.stageId] ?? 999) - (stageOrder[b.race?.stageId] ?? 999) ||
+            (a.race?.name || '').localeCompare(b.race?.name || '') ||
+            (parseInt(a.result.position) || 999) - (parseInt(b.result.position) || 999));
+
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: #999;">No se encontraron resultados</td></tr>';
+        return;
+    }
+
+    let html = '';
+    rows.forEach(({ result, race }) => {
         const driver = drivers.find(d => d.id === result.driverId);
         const row = `
             <tr>
-                <td>${result.id}</td>
+                <td>${race?.stageName || '-'}</td>
                 <td>${race?.name || 'Unknown'}</td>
                 <td>${driver?.name || 'Unknown'}</td>
                 <td>${result.position}</td>
@@ -186,21 +301,53 @@ function renderResults() {
                 </td>
             </tr>
         `;
-        tbody.innerHTML += row;
+        html += row;
     });
+    tbody.innerHTML = html;
+}
+
+// Fecha and Categoría filters above the Resultados table
+function populateResultFilters() {
+    const stageSelect = document.getElementById('adminResultStageFilter');
+    const categorySelect = document.getElementById('adminResultCategoryFilter');
+    const currentStage = stageSelect.value;
+    const currentCategory = categorySelect.value;
+
+    stageSelect.innerHTML = '<option value="">Todas las Fechas</option>';
+    const multipleTournaments = new Set(stages.map(s => s.tournamentId)).size > 1;
+    sortedStages().forEach(stage => {
+        const tournamentName = tournaments.find(t => t.id === stage.tournamentId)?.name;
+        const label = multipleTournaments && tournamentName ? `${stage.name} — ${tournamentName}` : stage.name;
+        stageSelect.innerHTML += `<option value="${stage.id}">${label}</option>`;
+    });
+
+    categorySelect.innerHTML = '<option value="">Todas las Categorías</option>';
+    categories.forEach(cat => {
+        categorySelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    });
+
+    stageSelect.value = currentStage;
+    categorySelect.value = currentCategory;
+    stageSelect.onchange = renderResults;
+    categorySelect.onchange = renderResults;
 }
 
 function populateSelects() {
     const driverCategory = document.getElementById('driverCategory');
     const raceCategory = document.getElementById('raceCategory');
-    const raceTournament = document.getElementById('raceTournament');
+    const raceStage = document.getElementById('raceStage');
+    const stageTournament = document.getElementById('stageTournament');
+    const adminStageTournamentFilter = document.getElementById('adminStageTournamentFilter');
     const resultRace = document.getElementById('resultRace');
     const resultDriver = document.getElementById('resultDriver');
     const adminDriverCategoryFilter = document.getElementById('adminDriverCategoryFilter');
 
     driverCategory.innerHTML = '<option value="">Seleccionar Categoría</option>';
     raceCategory.innerHTML = '<option value="">Seleccionar Categoría</option>';
-    raceTournament.innerHTML = '<option value="">Seleccionar Campeonato (Opcional)</option>';
+    raceStage.innerHTML = '<option value="">Seleccionar Fecha</option>';
+    stageTournament.innerHTML = '<option value="">Seleccionar Campeonato</option>';
+    const currentStageFilter = adminStageTournamentFilter.value;
+    adminStageTournamentFilter.innerHTML = '<option value="">Todos los Campeonatos</option>';
     resultRace.innerHTML = '<option value="">Seleccionar Carrera</option>';
     resultDriver.innerHTML = '<option value="">Seleccionar Piloto</option>';
     adminDriverCategoryFilter.innerHTML = '<option value="">Todas las Categorías</option>';
@@ -212,11 +359,19 @@ function populateSelects() {
     });
 
     tournaments.forEach(tournament => {
-        raceTournament.innerHTML += `<option value="${tournament.id}">${tournament.name}</option>`;
+        stageTournament.innerHTML += `<option value="${tournament.id}">${tournament.name}</option>`;
+        adminStageTournamentFilter.innerHTML += `<option value="${tournament.id}">${tournament.name}</option>`;
+    });
+    adminStageTournamentFilter.value = currentStageFilter;
+    adminStageTournamentFilter.onchange = (e) => renderStages(e.target.value);
+
+    stages.forEach(stage => {
+        const tournamentName = tournaments.find(t => t.id === stage.tournamentId)?.name || '-';
+        raceStage.innerHTML += `<option value="${stage.id}">${stage.name} — ${tournamentName}</option>`;
     });
 
     races.forEach(race => {
-        resultRace.innerHTML += `<option value="${race.id}">${race.name} (${race.date})</option>`;
+        resultRace.innerHTML += `<option value="${race.id}">${raceLabel(race)}${race.date ? ` (${race.date})` : ''}</option>`;
     });
 
     drivers.forEach(driver => {
@@ -277,6 +432,8 @@ async function deleteCategory(id) {
 function showDriverForm() {
     document.getElementById('driverForm').style.display = 'block';
     document.getElementById('driverId').value = '';
+    document.getElementById('driverRut').value = '';
+    document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = '';
     document.getElementById('driverNumber').value = '';
     document.getElementById('driverCategory').value = '';
@@ -288,7 +445,9 @@ function cancelDriverForm() {
 
 async function saveDriver() {
     const id = document.getElementById('driverId').value;
+    if (!rutIsValid(document.getElementById('driverRut').value)) return;
     const data = {
+        rut: document.getElementById('driverRut').value,
         name: document.getElementById('driverName').value,
         number: document.getElementById('driverNumber').value,
         categoryId: document.getElementById('driverCategory').value
@@ -297,11 +456,16 @@ async function saveDriver() {
     const method = id ? 'PUT' : 'POST';
     const url = id ? `${API_BASE}/drivers/${id}` : `${API_BASE}/drivers`;
 
-    await fetch(url, {
+    const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
     });
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        alert(body.error || 'No se pudo guardar el piloto');
+        return;
+    }
 
     cancelDriverForm();
     loadAllData();
@@ -310,6 +474,8 @@ async function saveDriver() {
 function editDriver(id) {
     const driver = drivers.find(d => d.id == id);
     document.getElementById('driverId').value = driver.id;
+    document.getElementById('driverRut').value = driver.rut || '';
+    document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = driver.name;
     document.getElementById('driverNumber').value = driver.number;
     document.getElementById('driverCategory').value = driver.categoryId;
@@ -326,10 +492,8 @@ async function deleteDriver(id) {
 function showRaceForm() {
     document.getElementById('raceForm').style.display = 'block';
     document.getElementById('raceId').value = '';
-    document.getElementById('raceName').value = '';
-    document.getElementById('raceDate').value = '';
-    document.getElementById('raceLocation').value = '';
     document.getElementById('raceCategory').value = '';
+    document.getElementById('raceStage').value = '';
 }
 
 function cancelRaceForm() {
@@ -339,11 +503,8 @@ function cancelRaceForm() {
 async function saveRace() {
     const id = document.getElementById('raceId').value;
     const data = {
-        name: document.getElementById('raceName').value,
-        date: document.getElementById('raceDate').value,
-        location: document.getElementById('raceLocation').value,
         categoryId: document.getElementById('raceCategory').value,
-        tournamentId: document.getElementById('raceTournament').value
+        stageId: document.getElementById('raceStage').value
     };
 
     const method = id ? 'PUT' : 'POST';
@@ -362,11 +523,8 @@ async function saveRace() {
 function editRace(id) {
     const race = races.find(r => r.id == id);
     document.getElementById('raceId').value = race.id;
-    document.getElementById('raceName').value = race.name;
-    document.getElementById('raceDate').value = race.date;
-    document.getElementById('raceLocation').value = race.location;
     document.getElementById('raceCategory').value = race.categoryId;
-    document.getElementById('raceTournament').value = race.tournamentId || '';
+    document.getElementById('raceStage').value = race.stageId || '';
     document.getElementById('raceForm').style.display = 'block';
 }
 
@@ -378,6 +536,7 @@ async function deleteRace(id) {
 }
 
 function showResultForm() {
+    document.getElementById("bulkResultForm").style.display = "none";
     document.getElementById('resultForm').style.display = 'block';
     document.getElementById('resultId').value = '';
     document.getElementById('resultRace').value = '';
@@ -423,7 +582,7 @@ function editResult(id) {
 }
 
 async function deleteResult(id) {
-    if (confirm('¿Está seguro que desea eliminar este resultado?')) {
+    if (confirm('¿Eliminar este resultado? El piloto seguirá inscrito en la carrera.')) {
         await fetch(`${API_BASE}/results/${id}`, { method: 'DELETE' });
         loadAllData();
     }

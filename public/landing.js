@@ -85,7 +85,7 @@ function renderStandingsByRace(categoriesData) {
             const raceHeader = document.createElement('div');
             raceHeader.className = 'race-header';
             raceHeader.innerHTML = `
-                <h3>${race.raceName}</h3>
+                <h3>${race.stageName || race.raceName}</h3>
                 ${race.raceDate ? `<div class="race-date">${race.raceDate}</div>` : ''}
             `;
 

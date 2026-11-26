@@ -1,20 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, writeCSV, getNextId } = require('../utils/csvHandler');
+const { readCSV, writeCSV, getNextId, readRaces } = require('../utils/csvHandler');
 
 const FILENAME = 'races.csv';
 const HEADERS = [
   { id: 'id', title: 'id' },
-  { id: 'name', title: 'name' },
-  { id: 'date', title: 'date' },
-  { id: 'location', title: 'location' },
   { id: 'categoryId', title: 'categoryId' },
-  { id: 'tournamentId', title: 'tournamentId' }
+  { id: 'stageId', title: 'stageId' }
 ];
 
 router.get('/', async (req, res) => {
   try {
-    const races = await readCSV(FILENAME);
+    const races = await readRaces();
     res.json(races);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -23,7 +20,7 @@ router.get('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const races = await readCSV(FILENAME);
+    const races = await readRaces();
     const race = races.find(r => r.id === req.params.id);
     if (!race) {
       return res.status(404).json({ error: 'Race not found' });
@@ -39,11 +36,8 @@ router.post('/', async (req, res) => {
     const races = await readCSV(FILENAME);
     const newRace = {
       id: getNextId(races).toString(),
-      name: req.body.name,
-      date: req.body.date,
-      location: req.body.location,
       categoryId: req.body.categoryId,
-      tournamentId: req.body.tournamentId || ''
+      stageId: req.body.stageId || ''
     };
     races.push(newRace);
     await writeCSV(FILENAME, races, HEADERS);
@@ -62,11 +56,8 @@ router.put('/:id', async (req, res) => {
     }
     races[index] = {
       id: req.params.id,
-      name: req.body.name,
-      date: req.body.date,
-      location: req.body.location,
       categoryId: req.body.categoryId,
-      tournamentId: req.body.tournamentId || ''
+      stageId: req.body.stageId || ''
     };
     await writeCSV(FILENAME, races, HEADERS);
     res.json(races[index]);

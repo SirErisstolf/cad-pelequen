@@ -1,5 +1,11 @@
 const API_BASE = '/api';
 
+// "Fecha 1 - Moto Promocional": the race's Fecha (stage) plus its name
+function raceLabel(race) {
+    if (!race) return 'Unknown';
+    return race.stageName ? `${race.stageName} - ${race.name}` : race.name;
+}
+
 let categories = [];
 let drivers = [];
 let races = [];
@@ -114,8 +120,8 @@ function renderDashboardStandings(categoriesData) {
         `;
 
         category.races.forEach(race => {
-            // Extract just "Fecha X" from the race name
-            const shortName = race.raceName.match(/Fecha \d+/) ? race.raceName.match(/Fecha \d+/)[0] : race.raceName;
+            // Column header is the stage name, e.g. "Fecha 1"
+            const shortName = race.stageName || race.raceName;
             headerHTML += `<th class="race-header">${shortName}</th>`;
         });
 
@@ -306,7 +312,7 @@ function renderRaces(tournamentFilter = '') {
         const tournamentName = tournaments.find(t => t.id === race.tournamentId)?.name || '-';
         const row = `
             <tr>
-                <td>${race.name}</td>
+                <td>${raceLabel(race)}</td>
                 <td>${race.date}</td>
                 <td>${race.location}</td>
                 <td>${categoryName}</td>
@@ -338,7 +344,7 @@ function renderResults(raceFilter = '') {
         const driver = drivers.find(d => d.id === result.driverId);
         const row = `
             <tr>
-                <td>${race?.name || 'Unknown'}</td>
+                <td>${raceLabel(race)}</td>
                 <td>${driver?.name || 'Unknown'}</td>
                 <td>${result.position}</td>
                 <td>${result.points}</td>
@@ -367,7 +373,7 @@ function populateFilters() {
 
     raceFilter.innerHTML = '<option value="">Todas las Carreras</option>';
     races.forEach(race => {
-        raceFilter.innerHTML += `<option value="${race.id}">${race.name} (${race.date})</option>`;
+        raceFilter.innerHTML += `<option value="${race.id}">${raceLabel(race)}${race.date ? ` (${race.date})` : ''}</option>`;
     });
 
     raceTournamentFilter.innerHTML = '<option value="">Todos los Campeonatos</option>';
@@ -613,7 +619,7 @@ function renderCalendar(tournaments, allRaces, allCategories) {
                     month: 'long',
                     day: 'numeric'
                 });
-                const raceName = race.name.replace(' - Moto Promocional', '');
+                const raceName = race.stageName || race.name;
                 racesHTML += `<li><strong>${raceName}:</strong> ${raceDate}</li>`;
             });
             racesHTML += '</ul></div>';
