@@ -45,15 +45,20 @@ router.post('/', async (req, res) => {
     if (!driverId || !stageId || !categoryId) {
       return res.status(400).json({ error: 'driverId, stageId y categoryId son obligatorios' });
     }
-    const [drivers, stages, categories, races, rows] = await Promise.all([
+    const [drivers, stages, categories, races, rows, tournaments] = await Promise.all([
       readCSV('drivers.csv'), readCSV('stages.csv'), readCSV('categories.csv'),
-      readCSV('races.csv'), readCSV(FILENAME)
+      readCSV('races.csv'), readCSV(FILENAME), readCSV('tournaments.csv')
     ]);
     if (!drivers.some(d => d.id === String(driverId))) {
       return res.status(400).json({ error: 'Piloto no encontrado' });
     }
-    if (!stages.some(s => s.id === String(stageId))) {
+    const stage = stages.find(s => s.id === String(stageId));
+    if (!stage) {
       return res.status(400).json({ error: 'Fecha no encontrada' });
+    }
+    const tournament = tournaments.find(t => t.id === stage.tournamentId);
+    if (!tournament || tournament.active !== '1') {
+      return res.status(400).json({ error: 'El campeonato de esta fecha no está activo' });
     }
     if (!categories.some(c => c.id === String(categoryId))) {
       return res.status(400).json({ error: 'Categoría no encontrada' });

@@ -1,5 +1,11 @@
 const API_BASE = '/api';
 
+// Names of the categories a driver races in (from their races), or '-'
+function driverCategoryNames(driver) {
+    const names = (driver.categoryIds || []).map(id => categories.find(c => c.id === id)?.name).filter(Boolean);
+    return names.length ? names.join(', ') : '-';
+}
+
 // "Fecha 1 - Moto Promocional": the race's Fecha (stage) plus its name
 function raceLabel(race) {
     if (!race) return 'Unknown';
@@ -182,7 +188,7 @@ function renderDrivers(categoryFilter = document.getElementById('adminDriverCate
     tbody.innerHTML = '';
 
     const filteredDrivers = categoryFilter
-        ? drivers.filter(d => d.categoryId === categoryFilter)
+        ? drivers.filter(d => (d.categoryIds || []).includes(categoryFilter))
         : drivers;
 
     if (filteredDrivers.length === 0) {
@@ -191,7 +197,7 @@ function renderDrivers(categoryFilter = document.getElementById('adminDriverCate
     }
 
     filteredDrivers.forEach(driver => {
-        const categoryName = categories.find(c => c.id === driver.categoryId)?.name || 'Unknown';
+        const categoryName = driverCategoryNames(driver);
         const row = `
             <tr>
                 <td>${driver.id}</td>
@@ -221,6 +227,7 @@ function renderTournaments() {
                 <td>${tournament.description}</td>
                 <td>${tournament.startDate}</td>
                 <td>${tournament.endDate}</td>
+                <td>${tournament.active === '1' ? '✅ Sí' : 'No'}</td>
                 <td>
                     <button class="edit" onclick="editTournament(${tournament.id})">Editar</button>
                     <button class="delete" onclick="deleteTournament(${tournament.id})">Eliminar</button>
@@ -333,7 +340,6 @@ function populateResultFilters() {
 }
 
 function populateSelects() {
-    const driverCategory = document.getElementById('driverCategory');
     const raceCategory = document.getElementById('raceCategory');
     const raceStage = document.getElementById('raceStage');
     const stageTournament = document.getElementById('stageTournament');
@@ -342,7 +348,6 @@ function populateSelects() {
     const resultDriver = document.getElementById('resultDriver');
     const adminDriverCategoryFilter = document.getElementById('adminDriverCategoryFilter');
 
-    driverCategory.innerHTML = '<option value="">Seleccionar Categoría</option>';
     raceCategory.innerHTML = '<option value="">Seleccionar Categoría</option>';
     raceStage.innerHTML = '<option value="">Seleccionar Fecha</option>';
     stageTournament.innerHTML = '<option value="">Seleccionar Campeonato</option>';
@@ -353,7 +358,6 @@ function populateSelects() {
     adminDriverCategoryFilter.innerHTML = '<option value="">Todas las Categorías</option>';
 
     categories.forEach(cat => {
-        driverCategory.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
         raceCategory.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
         adminDriverCategoryFilter.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
     });
@@ -436,7 +440,6 @@ function showDriverForm() {
     document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = '';
     document.getElementById('driverNumber').value = '';
-    document.getElementById('driverCategory').value = '';
 }
 
 function cancelDriverForm() {
@@ -449,8 +452,7 @@ async function saveDriver() {
     const data = {
         rut: document.getElementById('driverRut').value,
         name: document.getElementById('driverName').value,
-        number: document.getElementById('driverNumber').value,
-        categoryId: document.getElementById('driverCategory').value
+        number: document.getElementById('driverNumber').value
     };
 
     const method = id ? 'PUT' : 'POST';
@@ -478,7 +480,6 @@ function editDriver(id) {
     document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = driver.name;
     document.getElementById('driverNumber').value = driver.number;
-    document.getElementById('driverCategory').value = driver.categoryId;
     document.getElementById('driverForm').style.display = 'block';
 }
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, writeCSV, getNextId } = require('../utils/csvHandler');
+const { readCSV, writeCSV, getNextId, readDrivers } = require('../utils/csvHandler');
 const { normalizeRut } = require('../utils/rut');
 
 const FILENAME = 'drivers.csv';
@@ -8,7 +8,6 @@ const HEADERS = [
   { id: 'id', title: 'id' },
   { id: 'name', title: 'name' },
   { id: 'number', title: 'number' },
-  { id: 'categoryId', title: 'categoryId' },
   { id: 'rut', title: 'rut' }
 ];
 
@@ -25,7 +24,7 @@ function checkRut(value, drivers, ownId) {
 
 router.get('/', async (req, res) => {
   try {
-    const drivers = await readCSV(FILENAME);
+    const drivers = await readDrivers();
     res.json(drivers);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -39,7 +38,7 @@ router.get('/rut/:rut', async (req, res) => {
     if (!rut) {
       return res.status(400).json({ error: 'RUT inválido' });
     }
-    const drivers = await readCSV(FILENAME);
+    const drivers = await readDrivers();
     const driver = drivers.find(d => d.rut === rut);
     if (!driver) {
       return res.status(404).json({ error: 'Driver not found', rut });
@@ -52,7 +51,7 @@ router.get('/rut/:rut', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const drivers = await readCSV(FILENAME);
+    const drivers = await readDrivers();
     const driver = drivers.find(d => d.id === req.params.id);
     if (!driver) {
       return res.status(404).json({ error: 'Driver not found' });
@@ -74,7 +73,6 @@ router.post('/', async (req, res) => {
       id: getNextId(drivers).toString(),
       name: req.body.name,
       number: req.body.number,
-      categoryId: req.body.categoryId,
       rut
     };
     drivers.push(newDriver);
@@ -100,7 +98,6 @@ router.put('/:id', async (req, res) => {
       id: req.params.id,
       name: req.body.name,
       number: req.body.number,
-      categoryId: req.body.categoryId,
       rut
     };
     await writeCSV(FILENAME, drivers, HEADERS);

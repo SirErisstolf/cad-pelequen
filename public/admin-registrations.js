@@ -8,9 +8,14 @@ async function loadRegistrations() {
     registrations = await response.json();
 }
 
-function tournamentOptionsHTML(placeholder) {
+function activeTournaments() {
+    return tournaments.filter(t => t.active === '1');
+}
+
+// All tournaments, or only active ones (for signing up)
+function tournamentOptionsHTML(placeholder, onlyActive = false) {
     return `<option value="">${placeholder}</option>` +
-        tournaments.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+        (onlyActive ? activeTournaments() : tournaments).map(t => `<option value="${t.id}">${t.name}</option>`).join('');
 }
 
 // Fechas, optionally only those of one tournament
@@ -29,6 +34,15 @@ function categoryOptionsHTML(placeholder) {
         categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
 }
 
+// Fechas offered for signing up: those of the chosen tournament (always an active one)
+function regStageOptions() {
+    const tournamentId = document.getElementById('regTournament').value;
+    if (!tournamentId) return '<option value="">Seleccionar Fecha</option>';
+    const html = stageOptionsHTML('Seleccionar Fecha', tournamentId);
+    return html.includes('<option value=""') && html.split('<option').length > 2
+        ? html : '<option value="">Este campeonato no tiene fechas</option>';
+}
+
 // Fill dropdowns, keeping whatever was selected
 function populateRegistrationSelects() {
     const fill = (id, html) => {
@@ -37,23 +51,27 @@ function populateRegistrationSelects() {
         select.innerHTML = html;
         select.value = current;
     };
-    fill('regTournament', tournamentOptionsHTML('Seleccionar Campeonato'));
-    fill('regStage', stageOptionsHTML('Seleccionar Fecha', document.getElementById('regTournament').value));
+    fill('regTournament', tournamentOptionsHTML('Seleccionar Campeonato', true));
+    // Default to the ongoing (active) tournament
+    const regTournament = document.getElementById('regTournament');
+    if (!regTournament.value && activeTournaments().length) regTournament.value = activeTournaments()[0].id;
+    fill('regStage', regStageOptions());
     fill('regCategory', categoryOptionsHTML('Seleccionar Categoría'));
-    fill('regNewCategory', categoryOptionsHTML('Seleccionar Categoría'));
     fill('regTournamentFilter', tournamentOptionsHTML(''));
     fill('regStageFilter', stageOptionsHTML('', document.getElementById('regTournamentFilter').value));
     fill('regCategoryFilter', categoryOptionsHTML(''));
 
     // Picking a tournament narrows the Fecha list to its Fechas
     document.getElementById('regTournament').onchange = () => {
-        fill('regStage', stageOptionsHTML('Seleccionar Fecha', document.getElementById('regTournament').value));
+        fill('regStage', regStageOptions());
+        updateRegButtons();
     };
     document.getElementById('regTournamentFilter').onchange = () => {
         fill('regStageFilter', stageOptionsHTML('', document.getElementById('regTournamentFilter').value));
         renderRegistrations();
     };
     document.getElementById('regStageFilter').onchange = renderRegistrations;
+    updateRegButtons();
     document.getElementById('regCategoryFilter').onchange = renderRegistrations;
 }
 
@@ -142,8 +160,8 @@ async function searchRegistrationRut() {
         box.dataset.rut = data.rut;
         document.getElementById('regNewName').value = '';
         document.getElementById('regNewNumber').value = '';
-        document.getElementById('regNewCategory').value = document.getElementById('regCategoryFilter').value;
         box.hidden = false;
+        updateRegButtons();
         return;
     }
     if (!response.ok) {
@@ -158,21 +176,24 @@ function showRegDriver(driver) {
     document.getElementById('regRutSearch').value = driver.rut;
     document.getElementById('regRutSearch').rutRefresh();
     const card = document.getElementById('regDriverCard');
-    const category = categories.find(c => c.id === driver.categoryId);
     card.querySelector('.reg-driver-info').innerHTML = `
         <strong>${driver.name}</strong> · #${driver.number} · ${rutFormat(driver.rut)}
-        <div class="reg-driver-cat">Categoría habitual: ${category ? category.name : '-'}</div>
     `;
-    // Default to the table's filters (if set) and the driver's own category
+    // Only active tournaments can take sign-ups. Default to the table's filters
+    // when they point to an active one, otherwise to the ongoing (active) tournament.
+    const active = activeTournaments();
     const stageFilter = document.getElementById('regStageFilter').value;
-    const tournamentId = document.getElementById('regTournamentFilter').value ||
+    const fromFilter = document.getElementById('regTournamentFilter').value ||
         stages.find(s => s.id === stageFilter)?.tournamentId || '';
+    const tournamentId = active.some(t => t.id === fromFilter) ? fromFilter
+        : active.length ? active[0].id : '';
     document.getElementById('regTournament').value = tournamentId;
-    document.getElementById('regStage').innerHTML = stageOptionsHTML('Seleccionar Fecha', tournamentId);
+    document.getElementById('regStage').innerHTML = regStageOptions();
     document.getElementById('regStage').value = stageFilter;
-    document.getElementById('regCategory').value = driver.categoryId || '';
+    document.getElementById('regCategory').value = document.getElementById('regCategoryFilter').value || driver.lastCategoryId || '';
     renderRegDriverHistory();
     card.hidden = false;
+    updateRegButtons();
 }
 
 function renderRegDriverHistory() {
@@ -197,11 +218,10 @@ async function createRegistrationDriver() {
     const data = {
         rut: box.dataset.rut,
         name: document.getElementById('regNewName').value.trim(),
-        number: document.getElementById('regNewNumber').value.trim(),
-        categoryId: document.getElementById('regNewCategory').value
+        number: document.getElementById('regNewNumber').value.trim()
     };
-    if (!data.name || !data.number || !data.categoryId) {
-        showRegMessage('Complete nombre, número y categoría.', true);
+    if (!data.name || !data.number) {
+        showRegMessage('Complete nombre y número.', true);
         return;
     }
     const response = await fetch(`${API_BASE}/drivers`, {
@@ -257,7 +277,20 @@ async function deleteRegistration(id) {
     }
 }
 
+// Inscribir needs Campeonato, Fecha and Categoría; Crear piloto needs name and number
+function updateRegButtons() {
+    const value = id => document.getElementById(id).value.trim();
+    document.getElementById('regSaveBtn').disabled =
+        !regDriver || !value('regTournament') || !value('regStage') || !value('regCategory');
+    document.getElementById('regCreateBtn').disabled =
+        !value('regNewName') || !value('regNewNumber');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    ['regStage', 'regCategory'].forEach(id =>
+        document.getElementById(id).addEventListener('change', updateRegButtons));
+    ['regNewName', 'regNewNumber'].forEach(id =>
+        document.getElementById(id).addEventListener('input', updateRegButtons));
     const input = document.getElementById('regRutSearch');
     // Format the RUT while typing; Buscar stays disabled until it's valid
     attachRutInput(input, valid => {

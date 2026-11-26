@@ -78,8 +78,30 @@ async function readFinishedResults() {
   return rows.filter(hasResult);
 }
 
+// Drivers with the categories they race in, worked out from the races they
+// are registered for (rows of results.csv), most recent Fecha first:
+//   categoryIds: ['6', '1'], lastCategoryId: '6'
+async function readDrivers() {
+  const [drivers, rows, races] = await Promise.all([
+    readCSV('drivers.csv'), readCSV('results.csv'), readRaces()
+  ]);
+  const raceById = Object.fromEntries(races.map(r => [r.id, r]));
+  const byDriver = {};
+  rows.forEach(row => {
+    const race = raceById[row.raceId];
+    if (race) (byDriver[row.driverId] = byDriver[row.driverId] || []).push(race);
+  });
+  return drivers.map(driver => {
+    const driverRaces = (byDriver[driver.id] || [])
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || parseInt(b.stageId) - parseInt(a.stageId));
+    const categoryIds = [...new Set(driverRaces.map(r => r.categoryId))];
+    return { ...driver, categoryIds, lastCategoryId: categoryIds[0] || '' };
+  });
+}
+
 module.exports = {
   readCSV,
+  readDrivers,
   writeCSV,
   getNextId,
   readRaces,

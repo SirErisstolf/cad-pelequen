@@ -2,13 +2,23 @@ const express = require('express');
 const router = express.Router();
 const { readCSV, writeCSV, getNextId, readRaces, readFinishedResults } = require('../utils/csvHandler');
 
+// active: '1' = open for Inscripciones, '0' = not
+const isActive = value => value === true || value === 1 || value === '1' || value === 'true';
+
+// Only one tournament is ongoing: activating one deactivates the others
+function keepOnlyActive(tournaments, saved) {
+  if (saved.active !== '1') return;
+  tournaments.forEach(t => { if (t.id !== saved.id) t.active = '0'; });
+}
+
 const FILENAME = 'tournaments.csv';
 const HEADERS = [
   { id: 'id', title: 'id' },
   { id: 'name', title: 'name' },
   { id: 'description', title: 'description' },
   { id: 'startDate', title: 'startDate' },
-  { id: 'endDate', title: 'endDate' }
+  { id: 'endDate', title: 'endDate' },
+  { id: 'active', title: 'active' }
 ];
 
 router.get('/', async (req, res) => {
@@ -102,9 +112,11 @@ router.post('/', async (req, res) => {
       name: req.body.name,
       description: req.body.description,
       startDate: req.body.startDate,
-      endDate: req.body.endDate
+      endDate: req.body.endDate,
+      active: isActive(req.body.active) ? '1' : '0'
     };
     tournaments.push(newTournament);
+    keepOnlyActive(tournaments, newTournament);
     await writeCSV(FILENAME, tournaments, HEADERS);
     res.status(201).json(newTournament);
   } catch (error) {
@@ -124,8 +136,10 @@ router.put('/:id', async (req, res) => {
       name: req.body.name,
       description: req.body.description,
       startDate: req.body.startDate,
-      endDate: req.body.endDate
+      endDate: req.body.endDate,
+      active: isActive(req.body.active) ? '1' : '0'
     };
+    keepOnlyActive(tournaments, tournaments[index]);
     await writeCSV(FILENAME, tournaments, HEADERS);
     res.json(tournaments[index]);
   } catch (error) {

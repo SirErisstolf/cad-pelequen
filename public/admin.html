@@ -38,6 +38,7 @@
                     <input type="text" id="tournamentDescription" placeholder="Descripción" required>
                     <input type="date" id="tournamentStartDate" placeholder="Fecha Inicio" required>
                     <input type="date" id="tournamentEndDate" placeholder="Fecha Fin" required>
+                    <label class="checkbox-label"><input type="checkbox" id="tournamentActive"> Activo (abierto para inscripciones; desactiva los demás)</label>
                     <div class="form-actions">
                         <button onclick="saveTournament()">Guardar</button>
                         <button onclick="cancelTournamentForm()">Cancelar</button>
@@ -51,6 +52,7 @@
                             <th>Descripción</th>
                             <th>Fecha Inicio</th>
                             <th>Fecha Fin</th>
+                            <th>Activo</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -113,9 +115,6 @@
                     <div id="driverRutHint" class="rut-hint" hidden>RUT inválido: revise el número y el dígito verificador.</div>
                     <input type="text" id="driverName" placeholder="Nombre del Piloto" required>
                     <input type="number" id="driverNumber" placeholder="Número de Auto" required>
-                    <select id="driverCategory" required>
-                        <option value="">Seleccionar Categoría</option>
-                    </select>
                     <div class="form-actions">
                         <button id="driverSaveBtn" onclick="saveDriver()">Guardar</button>
                         <button onclick="cancelDriverForm()">Cancelar</button>
@@ -128,7 +127,7 @@
                             <th>RUT</th>
                             <th>Nombre</th>
                             <th>Número</th>
-                            <th>Categoría</th>
+                            <th>Categorías</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -162,7 +161,7 @@
                             </select>
                         </div>
                         <div class="form-actions">
-                            <button onclick="saveRegistration()">Inscribir</button>
+                            <button id="regSaveBtn" onclick="saveRegistration()" disabled>Inscribir</button>
                             <button onclick="clearRegistrationSearch()">Cancelar</button>
                         </div>
                         <div class="reg-driver-history"></div>
@@ -172,11 +171,8 @@
                         <p>No existe un piloto con el RUT <strong class="reg-new-rut"></strong>. Puede crearlo:</p>
                         <input type="text" id="regNewName" placeholder="Nombre del Piloto">
                         <input type="number" id="regNewNumber" placeholder="Número de Auto">
-                        <select id="regNewCategory">
-                            <option value="">Seleccionar Categoría</option>
-                        </select>
                         <div class="form-actions">
-                            <button onclick="createRegistrationDriver()">Crear piloto</button>
+                            <button id="regCreateBtn" onclick="createRegistrationDriver()" disabled>Crear piloto</button>
                             <button onclick="clearRegistrationSearch()">Cancelar</button>
                         </div>
                     </div>

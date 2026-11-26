@@ -5,6 +5,7 @@ function showTournamentForm() {
     document.getElementById('tournamentDescription').value = '';
     document.getElementById('tournamentStartDate').value = '';
     document.getElementById('tournamentEndDate').value = '';
+    document.getElementById('tournamentActive').checked = false;
 }
 
 function cancelTournamentForm() {
@@ -17,7 +18,8 @@ async function saveTournament() {
         name: document.getElementById('tournamentName').value,
         description: document.getElementById('tournamentDescription').value,
         startDate: document.getElementById('tournamentStartDate').value,
-        endDate: document.getElementById('tournamentEndDate').value
+        endDate: document.getElementById('tournamentEndDate').value,
+        active: document.getElementById('tournamentActive').checked ? '1' : '0'
     };
 
     const method = id ? 'PUT' : 'POST';
@@ -40,6 +42,7 @@ function editTournament(id) {
     document.getElementById('tournamentDescription').value = tournament.description;
     document.getElementById('tournamentStartDate').value = tournament.startDate;
     document.getElementById('tournamentEndDate').value = tournament.endDate;
+    document.getElementById('tournamentActive').checked = tournament.active === '1';
     document.getElementById('tournamentForm').style.display = 'block';
 }
 

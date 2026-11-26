@@ -249,7 +249,7 @@ function renderDrivers(categoryFilter = '') {
     tbody.innerHTML = '';
 
     const filteredDrivers = categoryFilter
-        ? drivers.filter(d => d.categoryId === categoryFilter)
+        ? drivers.filter(d => (d.categoryIds || []).includes(categoryFilter))
         : drivers;
 
     if (filteredDrivers.length === 0) {
@@ -258,7 +258,7 @@ function renderDrivers(categoryFilter = '') {
     }
 
     filteredDrivers.forEach(driver => {
-        const categoryName = categories.find(c => c.id === driver.categoryId)?.name || 'Unknown';
+        const categoryName = (driver.categoryIds || []).map(id => categories.find(c => c.id === id)?.name).filter(Boolean).join(', ') || '-';
         const row = `
             <tr>
                 <td>${driver.id}</td>

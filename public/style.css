@@ -1190,3 +1190,16 @@ table.bulk-results tr.bulk-row-error td {
     transform: none;
     box-shadow: none;
 }
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+    cursor: pointer;
+}
+
+.form-container .checkbox-label input {
+    width: auto;
+    margin: 0;
+}

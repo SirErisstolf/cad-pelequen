@@ -60,7 +60,7 @@ function renderBulkTable() {
     // a result is always listed, so their result isn't lost.
     const driverIds = useRegistrations
         ? new Set(registeredIds)
-        : new Set(drivers.filter(d => d.categoryId === categoryId).map(d => d.id));
+        : new Set(drivers.filter(d => (d.categoryIds || []).includes(categoryId)).map(d => d.id));
     raceResults.forEach(r => driverIds.add(r.driverId));
 
     const rows = [...driverIds]
@@ -101,7 +101,7 @@ function renderBulkTable() {
                         <td>${driver.name}${
                             useRegistrations && !registeredIds.has(driver.id)
                                 ? ' <span class="bulk-other-cat">(sin inscripción)</span>'
-                                : !useRegistrations && driver.categoryId !== categoryId
+                                : !useRegistrations && !(driver.categoryIds || []).includes(categoryId)
                                     ? ' <span class="bulk-other-cat">(otra categoría)</span>'
                                     : ''
                         }</td>
