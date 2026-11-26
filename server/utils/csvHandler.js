@@ -85,7 +85,9 @@ async function readDrivers() {
   const [drivers, rows, races] = await Promise.all([
     readCSV('drivers.csv'), readCSV('results.csv'), readRaces()
   ]);
-  const raceById = Object.fromEntries(races.map(r => [r.id, r]));
+  // (no Object.fromEntries: the live server runs Node 10)
+  const raceById = {};
+  races.forEach(r => { raceById[r.id] = r; });
   const byDriver = {};
   rows.forEach(row => {
     const race = raceById[row.raceId];

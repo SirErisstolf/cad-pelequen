@@ -135,7 +135,10 @@ router.post('/bulk', async (req, res) => {
     raceRows.forEach(r => { counts[r.driverId] = (counts[r.driverId] || 0) + 1; });
     const doubled = Object.keys(counts).filter(id => counts[id] > 1);
     if (doubled.length) {
-      const names = doubled.map(id => drivers.find(d => d.id === id)?.name || id).join(', ');
+      const names = doubled.map(id => {
+        const driver = drivers.find(d => d.id === id);
+        return driver ? driver.name : id;
+      }).join(', ');
       return res.status(409).json({ error: `Esta carrera tiene pilotos con más de un resultado (${names}); corríjalos en la lista de Resultados antes de usar la carga masiva` });
     }
 
