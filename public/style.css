@@ -1246,3 +1246,20 @@ button.delete.small { padding: 2px 8px; font-size: 0.85em; margin-left: 4px; }
 }
 .logout-link:hover,
 .header-logo a.admin-link:hover { opacity: 1; }
+
+/* Public calendar: next / past Fechas */
+.fechas-list li.past { opacity: 0.6; }
+.fechas-list li.next { border-left: 4px solid #667eea; font-weight: 600; }
+.fecha-location { color: #667; margin-left: 4px; }
+.fecha-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: #667eea;
+    color: #fff;
+    font-size: 0.75em;
+    font-weight: 600;
+    vertical-align: middle;
+}
+.fecha-badge.past { background: #c9cde0; color: #2c3e50; }
