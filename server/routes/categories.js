@@ -68,11 +68,23 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    const categories = await readCSV(FILENAME);
-    const filtered = categories.filter(c => c.id !== req.params.id);
-    if (filtered.length === categories.length) {
+    const [categories, races, drivers] = await Promise.all([
+      readCSV(FILENAME), readCSV('races.csv'), readCSV('drivers.csv')
+    ]);
+    const category = categories.find(c => c.id === req.params.id);
+    if (!category) {
       return res.status(404).json({ error: 'Category not found' });
     }
+    // Races and drivers' main category point to it
+    const raceCount = races.filter(r => r.categoryId === req.params.id).length;
+    const driverCount = drivers.filter(d => d.categoryId === req.params.id).length;
+    if (raceCount || driverCount) {
+      const parts = [];
+      if (raceCount) parts.push(`${raceCount} carrera${raceCount === 1 ? '' : 's'}`);
+      if (driverCount) parts.push(`${driverCount} piloto${driverCount === 1 ? '' : 's'} con esta categoría principal`);
+      return res.status(409).json({ error: `${category.name} tiene ${parts.join(' y ')}: no se puede eliminar` });
+    }
+    const filtered = categories.filter(c => c.id !== req.params.id);
     await writeCSV(FILENAME, filtered, HEADERS);
     res.json({ message: 'Category deleted successfully' });
   } catch (error) {

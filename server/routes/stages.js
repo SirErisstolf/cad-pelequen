@@ -93,7 +93,7 @@ router.delete('/:id', async (req, res) => {
     const races = await readCSV('races.csv');
     const used = races.filter(r => r.stageId === req.params.id).length;
     if (used > 0) {
-      return res.status(409).json({ error: `Stage has ${used} race(s); move or delete them first` });
+      return res.status(409).json({ error: `La fecha tiene ${used} carrera${used === 1 ? '' : 's'}: elimínelas primero` });
     }
     const stages = await readCSV(FILENAME);
     const filtered = stages.filter(s => s.id !== req.params.id);

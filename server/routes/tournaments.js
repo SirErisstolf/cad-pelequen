@@ -151,11 +151,17 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    const tournaments = await readCSV(FILENAME);
-    const filtered = tournaments.filter(t => t.id !== req.params.id);
-    if (filtered.length === tournaments.length) {
+    const [tournaments, stages] = await Promise.all([readCSV(FILENAME), readCSV('stages.csv')]);
+    const tournament = tournaments.find(t => t.id === req.params.id);
+    if (!tournament) {
       return res.status(404).json({ error: 'Tournament not found' });
     }
+    // Its Fechas point to it
+    const used = stages.filter(s => s.tournamentId === req.params.id).length;
+    if (used) {
+      return res.status(409).json({ error: `${tournament.name} tiene ${used} fecha${used === 1 ? '' : 's'}: elimínelas primero` });
+    }
+    const filtered = tournaments.filter(t => t.id !== req.params.id);
     await writeCSV(FILENAME, filtered, HEADERS);
     res.json({ message: 'Tournament deleted successfully' });
   } catch (error) {

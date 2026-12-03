@@ -68,11 +68,16 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    const races = await readCSV(FILENAME);
-    const filtered = races.filter(r => r.id !== req.params.id);
-    if (filtered.length === races.length) {
+    const [races, rows] = await Promise.all([readCSV(FILENAME), readCSV('results.csv')]);
+    if (!races.some(r => r.id === req.params.id)) {
       return res.status(404).json({ error: 'Race not found' });
     }
+    // Registrations and results point to the race
+    const used = rows.filter(r => r.raceId === req.params.id).length;
+    if (used) {
+      return res.status(409).json({ error: `La carrera tiene ${used} inscripci${used === 1 ? 'ón' : 'ones'}: elimínelas primero` });
+    }
+    const filtered = races.filter(r => r.id !== req.params.id);
     await writeCSV(FILENAME, filtered, HEADERS);
     res.json({ message: 'Race deleted successfully' });
   } catch (error) {

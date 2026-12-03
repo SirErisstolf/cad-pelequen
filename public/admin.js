@@ -11,6 +11,18 @@ function notCountingBadge(result) {
     return ` <span class="not-counting" title="No suma puntos: revisión técnica ${label.toLowerCase()}">No cuenta · ${label}</span>`;
 }
 
+// Deletes after confirming; when the server refuses (e.g. the record still has
+// registrations or races), shows its reason. Reloads the data either way.
+async function confirmDelete(question, url) {
+    if (!confirm(question)) return;
+    const response = await fetch(url, { method: 'DELETE' });
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        alert(body.error || 'No se pudo eliminar');
+    }
+    loadAllData();
+}
+
 // Shows a form and scrolls it into view. Forms sit above long tables, so
 // without the scroll an Editar far down the page looks like it did nothing.
 function openForm(id) {
@@ -154,6 +166,7 @@ async function loadAllData() {
     await loadRaces();
     await loadResults();
     await loadRegistrations();
+    renderDrivers();   // again, now that registrations are loaded (hides Eliminar for drivers with registrations)
     populateSelects();
     renderStages(document.getElementById('adminStageTournamentFilter').value);
     populateResultFilters();
@@ -240,7 +253,8 @@ function renderDrivers(categoryFilter = document.getElementById('adminDriverCate
                 <td>${driver.club || '-'}</td>
                 <td>
                     <button class="edit" onclick="editDriver(${driver.id})">Editar</button>
-                    <button class="delete" onclick="deleteDriver(${driver.id})">Eliminar</button>
+                    ${registrations.some(r => r.driverId === driver.id) ? '' /* has registrations/results: can't be deleted */
+                        : `<button class="delete" onclick="deleteDriver(${driver.id})">Eliminar</button>`}
                 </td>
             </tr>
         `;
@@ -468,10 +482,7 @@ function editCategory(id) {
 }
 
 async function deleteCategory(id) {
-    if (confirm('¿Está seguro que desea eliminar esta categoría?')) {
-        await fetch(`${API_BASE}/categories/${id}`, { method: 'DELETE' });
-        loadAllData();
-    }
+    await confirmDelete('¿Está seguro que desea eliminar esta categoría?', `${API_BASE}/categories/${id}`);
 }
 
 function showDriverForm() {
@@ -538,10 +549,7 @@ function editDriver(id) {
 }
 
 async function deleteDriver(id) {
-    if (confirm('¿Está seguro que desea eliminar este piloto?')) {
-        await fetch(`${API_BASE}/drivers/${id}`, { method: 'DELETE' });
-        loadAllData();
-    }
+    await confirmDelete('¿Está seguro que desea eliminar este piloto?', `${API_BASE}/drivers/${id}`);
 }
 
 function showRaceForm() {
@@ -584,10 +592,7 @@ function editRace(id) {
 }
 
 async function deleteRace(id) {
-    if (confirm('¿Está seguro que desea eliminar esta carrera?')) {
-        await fetch(`${API_BASE}/races/${id}`, { method: 'DELETE' });
-        loadAllData();
-    }
+    await confirmDelete('¿Está seguro que desea eliminar esta carrera?', `${API_BASE}/races/${id}`);
 }
 
 function showResultForm() {
@@ -637,8 +642,5 @@ function editResult(id) {
 }
 
 async function deleteResult(id) {
-    if (confirm('¿Eliminar este resultado? El piloto seguirá inscrito en la carrera.')) {
-        await fetch(`${API_BASE}/results/${id}`, { method: 'DELETE' });
-        loadAllData();
-    }
+    await confirmDelete('¿Eliminar este resultado? El piloto seguirá inscrito en la carrera.', `${API_BASE}/results/${id}`);
 }

@@ -47,8 +47,5 @@ function editTournament(id) {
 }
 
 async function deleteTournament(id) {
-    if (confirm('¿Está seguro que desea eliminar este campeonato?')) {
-        await fetch(`${API_BASE}/tournaments/${id}`, { method: 'DELETE' });
-        loadAllData();
-    }
+    await confirmDelete('¿Está seguro que desea eliminar este campeonato?', `${API_BASE}/tournaments/${id}`);
 }

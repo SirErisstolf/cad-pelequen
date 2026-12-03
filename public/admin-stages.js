@@ -182,11 +182,5 @@ function editStage(id) {
 }
 
 async function deleteStage(id) {
-    if (confirm('¿Está seguro que desea eliminar esta fecha?')) {
-        const response = await fetch(`${API_BASE}/stages/${id}`, { method: 'DELETE' });
-        if (!response.ok) {
-            alert('No se puede eliminar: la fecha todavía tiene carreras. Muévalas o elimínelas primero.');
-        }
-        loadAllData();
-    }
+    await confirmDelete('¿Está seguro que desea eliminar esta fecha?', `${API_BASE}/stages/${id}`);
 }

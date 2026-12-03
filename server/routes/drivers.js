@@ -171,11 +171,21 @@ router.put('/:id', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
-    const drivers = await readCSV(FILENAME);
-    const filtered = drivers.filter(d => d.id !== req.params.id);
-    if (filtered.length === drivers.length) {
+    const [drivers, rows] = await Promise.all([readCSV(FILENAME), readCSV('results.csv')]);
+    const driver = drivers.find(d => d.id === req.params.id);
+    if (!driver) {
       return res.status(404).json({ error: 'Driver not found' });
     }
+    // Registrations and results point to the driver: deleting would orphan them
+    const mine = rows.filter(r => r.driverId === req.params.id);
+    if (mine.length) {
+      const withResult = mine.filter(r => r.position !== undefined && r.position !== '').length;
+      return res.status(409).json({
+        error: `${driver.name} tiene ${mine.length} inscripci${mine.length === 1 ? 'ón' : 'ones'}` +
+          (withResult ? ` (${withResult} con resultado)` : '') + ': no se puede eliminar'
+      });
+    }
+    const filtered = drivers.filter(d => d.id !== req.params.id);
     await writeCSV(FILENAME, filtered, HEADERS);
     res.json({ message: 'Driver deleted successfully' });
   } catch (error) {
