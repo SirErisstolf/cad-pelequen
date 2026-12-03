@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscritos - CAD La Isla de Pelequén</title>
+    <link rel="stylesheet" href="/revision.css">
+    <link rel="stylesheet" href="/driver-search.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f5fb;
+            color: #2c3e50;
+        }
+        main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+        .back { display: inline-block; margin-bottom: 16px; color: #667eea; text-decoration: none; font-weight: 600; }
+        .back:hover { text-decoration: underline; }
+        .back.logout { float: right; color: #888; font-weight: normal; }
+        header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+        header img { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; }
+        h1 { margin: 0; font-size: 1.5em; }
+        .subtitle { margin: 4px 0 0; color: #667; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
+        .total { font-weight: 600; }
+        button {
+            background: #667eea; color: #fff; border: none; border-radius: 4px;
+            padding: 8px 14px; font-size: 0.95em; cursor: pointer;
+        }
+        button:hover { background: #4c5bd4; }
+        section { margin-top: 20px; break-inside: avoid; }
+        h2 { font-size: 1.1em; margin: 0 0 6px; }
+        h2 span { color: #888; font-weight: normal; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; font-size: 0.92em; }
+        th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid #e6e8f0; overflow-wrap: anywhere; }
+        thead { background: #e4e7f5; }
+        th:nth-child(1) { width: 6%; }
+        th:nth-child(2) { width: 21%; }
+        th:nth-child(3) { width: 13%; }
+        th:nth-child(4) { width: 15%; }
+        th:nth-child(5) { width: 12%; }
+        th:nth-child(6) { width: 14%; }
+        th:nth-child(7) { width: 19%; }
+        td.actions { white-space: nowrap; }
+        td.actions select.cat-move { width: calc(100% - 34px); }
+        .muted { color: #888; font-size: 0.85em; }
+        button.link-delete { background: none; color: #c0392b; padding: 2px 8px; font-size: 1em; }
+        button.link-delete:hover { background: #fde4e4; }
+        /* Inscribir piloto */
+        .reg-panel { background: #fff; border-radius: 8px; padding: 16px; margin-top: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .reg-panel h3 { margin: 0 0 10px; font-size: 1.05em; }
+        .reg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .reg-panel input, .reg-panel select { padding: 8px 10px; border: 1px solid #ccd; border-radius: 4px; font-size: 0.95em; }
+        .reg-panel input.rut-invalid { border-color: #e74c3c; }
+        .reg-panel input.rut-valid { border-color: #27ae60; }
+        .reg-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee; }
+        .reg-box p { margin: 0 0 10px; }
+        .reg-number { width: 110px; }
+        .reg-driver-info em { color: #b07a00; font-style: normal; }
+        /* Resultados */
+        button.small-btn { padding: 3px 10px; font-size: 0.75em; margin-left: 8px; vertical-align: middle; font-weight: 600; }
+        .results-editor { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .results-editor p { margin: 0 0 8px; }
+        .results-editor input { width: 80px; padding: 5px 8px; border: 1px solid #ccd; border-radius: 4px; }
+        .results-editor input:disabled { background: #f3f3f3; }
+        .results-editor th:nth-child(1) { width: 8%; } .results-editor th:nth-child(2) { width: 36%; }
+        .results-editor th:nth-child(3) { width: 20%; } .results-editor th:nth-child(4), .results-editor th:nth-child(5) { width: 18%; }
+        .editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        button:disabled { background: #b8bde6; cursor: not-allowed; }
+        button.secondary { background: #e4e7f5; color: #2c3e50; }
+        .reg-message { margin-top: 10px; padding: 8px 12px; border-radius: 4px; background: #e3f6e8; color: #1e7a3c; }
+        .reg-message.error { background: #fde4e4; color: #a32020; }
+        .empty { color: #999; font-style: italic; padding: 24px 0; }
+        .error { color: #c0392b; }
+        @media (max-width: 600px) {
+            section:not(.results-editor) :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; }
+            .results-editor th:nth-child(3), .results-editor td:nth-child(3) { display: none; }
+            .results-editor input { width: 64px; }
+            th:nth-child(2) { width: 40%; }
+            .reg-row > * { flex: 1 1 100%; }
+        }
+        @media print {
+            body { background: #fff; }
+            main { padding: 0; }
+            .no-print { display: none; }
+            thead { background: #eee; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <a class="back no-print" href="/admin.html#tab=stages" onclick="return goBack()">← Volver a Fechas</a>
+        <a class="back no-print logout" href="/logout">Salir</a>
+        <header>
+            <img src="/cad_logo.jpg" alt="CAD">
+            <div>
+                <h1 id="title">Lista de inscritos</h1>
+                <p class="subtitle" id="subtitle"></p>
+            </div>
+        </header>
+        <div id="regPanel" class="reg-panel no-print">
+            <h3>Inscribir piloto en esta fecha</h3>
+            <div class="reg-row">
+                <div class="ds-wrap">
+                    <input type="text" id="regSearch" placeholder="Buscar piloto por nombre o RUT">
+                    <div id="regSearchList" class="ds-list" hidden></div>
+                </div>
+            </div>
+            <div id="regFound" class="reg-box" hidden>
+                <p class="reg-driver-info"></p>
+                <div class="reg-row">
+                    <select id="regCategory" aria-label="Categoría"></select>
+                    <input type="text" id="regNumber" class="reg-number" placeholder="N° auto" aria-label="Número de auto" title="Si cambió de auto, cambie el número aquí">
+                    <input type="text" id="regAddRut" placeholder="RUT (opcional)" maxlength="12" hidden title="Este piloto no tiene RUT: puede agregarlo ahora">
+                    <button id="regSaveBtn" onclick="saveFound()" disabled>Inscribir</button>
+                    <button class="secondary" onclick="resetForm()">Cancelar</button>
+                </div>
+            </div>
+            <div id="regNew" class="reg-box" hidden>
+                <p>Piloto nuevo: complete sus datos para crearlo e inscribirlo.</p>
+                <div class="reg-row">
+                    <input type="text" id="newName" placeholder="Nombre del Piloto">
+                    <input type="text" id="newRut" placeholder="RUT (ej. 12.345.678-5)" maxlength="12">
+                    <input type="text" id="newNumber" class="reg-number" placeholder="N° auto">
+                    <select id="newCategory" aria-label="Categoría"></select>
+                    <input type="text" id="newDomicilio" placeholder="Domicilio (comuna)" list="domicilioOptions" autocomplete="off">
+                    <input type="text" id="newClub" placeholder="Club" list="clubOptions" autocomplete="off">
+                    <button id="newSaveBtn" onclick="saveNew()" disabled>Crear e inscribir</button>
+                    <button class="secondary" onclick="resetForm()">Cancelar</button>
+                </div>
+            </div>
+            <div id="regMessage" class="reg-message" hidden></div>
+            <datalist id="domicilioOptions"></datalist>
+            <datalist id="clubOptions"></datalist>
+        </div>
+        <div class="toolbar">
+            <span class="total" id="total"></span>
+            <button class="no-print" onclick="window.print()">Imprimir</button>
+        </div>
+        <div id="list"></div>
+    </main>
+    <script src="/admin-session.js"></script>
+    <script src="/rut.js"></script>
+    <script src="/revision.js"></script>
+    <script src="/driver-search.js"></script>
+    <script src="/inscritos.js"></script>
+</body>
+</html>

@@ -9,9 +9,11 @@ function renderStages(tournamentFilter = '') {
     const tbody = document.querySelector('#stagesTable tbody');
     tbody.innerHTML = '';
 
-    const filteredStages = tournamentFilter
+    // Newest Fecha first (by date; undated ones last, then by id)
+    const filteredStages = (tournamentFilter
         ? stages.filter(s => s.tournamentId === tournamentFilter)
-        : stages;
+        : [...stages])
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || parseInt(b.id) - parseInt(a.id));
 
     if (filteredStages.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 40px; color: #999;">No se encontraron fechas</td></tr>';
@@ -23,6 +25,7 @@ function renderStages(tournamentFilter = '') {
         const tournamentName = tournaments.find(t => t.id === stage.tournamentId)?.name || '-';
         const stageRaces = races.filter(r => r.stageId === stage.id);
         const raceCount = stageRaces.length;
+        const stageRegs = registrations.filter(r => r.stageId === stage.id);
         html += `
             <tr class="stage-row">
                 <td>${stage.id}</td>
@@ -32,6 +35,7 @@ function renderStages(tournamentFilter = '') {
                 <td>${tournamentName}</td>
                 <td>${raceCount}</td>
                 <td>
+                    <a class="inscritos-link" href="/inscritos.html?fecha=${stage.id}">Lista de inscritos (${stageRegs.length})</a>
                     <button class="edit" onclick="editStage(${stage.id})">Editar</button>
                     <button class="delete" onclick="deleteStage(${stage.id})">Eliminar</button>
                 </td>
@@ -63,7 +67,7 @@ function renderStageRaces(stageRaces) {
                         ${raceResults.length} resultado${raceResults.length === 1 ? '' : 's'}
                     </button>
                 </td>
-                <td><button class="edit" onclick="switchTab('races'); editRace(${race.id})">Editar</button></td>
+                <td><a class="inscritos-link" href="/inscritos.html?fecha=${race.stageId}">Resultados</a></td>
             </tr>
             <tr class="race-results-row" id="race-results-${race.id}" ${isOpen ? '' : 'hidden'}>
                 <td colspan="3">${renderRaceResults(raceResults)}</td>
@@ -106,10 +110,9 @@ function renderRaceResults(raceResults) {
         return `
             <tr>
                 <td>${result.position}</td>
-                <td>${driver ? driver.name : 'Unknown'}</td>
-                <td>${driver ? '#' + driver.number : '-'}</td>
+                <td>${driver ? driver.name : 'Unknown'}${notCountingBadge(result)}</td>
+                <td>${result.number || driver?.number ? '#' + (result.number || driver.number) : '-'}</td>
                 <td>${result.points}</td>
-                <td><button class="edit" onclick="switchTab('results'); editResult(${result.id})">Editar</button></td>
             </tr>
         `;
     }).join('');
@@ -121,7 +124,6 @@ function renderRaceResults(raceResults) {
                     <th>Piloto</th>
                     <th>Número</th>
                     <th>Puntos</th>
-                    <th></th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -130,7 +132,7 @@ function renderRaceResults(raceResults) {
 }
 
 function showStageForm() {
-    document.getElementById('stageForm').style.display = 'block';
+    openForm('stageForm');
     document.getElementById('stageId').value = '';
     document.getElementById('stageName').value = '';
     document.getElementById('stageDate').value = '';
@@ -176,7 +178,7 @@ function editStage(id) {
     document.getElementById('stageDate').value = stage.date;
     document.getElementById('stageLocation').value = stage.location;
     document.getElementById('stageTournament').value = stage.tournamentId;
-    document.getElementById('stageForm').style.display = 'block';
+    openForm('stageForm');
 }
 
 async function deleteStage(id) {

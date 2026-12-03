@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Club Automovilismo Deportivo La Isla de Pelequén</title>
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/revision.css">
+    <link rel="stylesheet" href="/driver-search.css">
 </head>
 <body>
     <div class="container">
@@ -12,23 +14,27 @@
             <div class="header-logo">
                 <a href="/"><img src="/cad_logo.jpg" alt="CAD Logo" class="logo"></a>
                 <h1>CAD Isla de Pelequen - Admin Portal</h1>
+                <a class="logout-link" href="/logout" title="Cerrar sesión de administración">Salir</a>
             </div>
             <div class="header-actions">
                 <a href="/" class="admin-link">👁️ Ir al sitio público</a>
             </div>
             <nav>
-                <button class="tab-btn active" data-tab="tournaments">Campeonatos</button>
-                <button class="tab-btn" data-tab="stages">Fechas</button>
+                <button class="tab-btn" data-tab="tournaments">Campeonatos</button>
+                <button class="tab-btn active" data-tab="stages">Fechas</button>
                 <button class="tab-btn" data-tab="drivers">Pilotos</button>
                 <button class="tab-btn" data-tab="registrations">Inscripciones</button>
                 <button class="tab-btn" data-tab="races">Carreras</button>
+                <!-- Resultados tab hidden: results are entered from each Fecha's page
+                     (Fechas > Lista de inscritos > Cargar resultados)
                 <button class="tab-btn" data-tab="results">Resultados</button>
+                -->
                 <button class="tab-btn" data-tab="categories">Categorías</button>
             </nav>
         </header>
 
         <main>
-            <div id="tournaments" class="tab-content active">
+            <div id="tournaments" class="tab-content">
                 <h2>Gestionar Campeonatos</h2>
                 <button class="btn-add" onclick="showTournamentForm()">+ Agregar Campeonato</button>
                 <div id="tournamentForm" class="form-container" style="display: none;">
@@ -60,7 +66,7 @@
                 </table>
             </div>
 
-            <div id="stages" class="tab-content">
+            <div id="stages" class="tab-content active">
                 <h2>Gestionar Fechas</h2>
                 <button class="btn-add" onclick="showStageForm()">+ Agregar Fecha</button>
                 <div class="filter-section">
@@ -115,11 +121,18 @@
                     <div id="driverRutHint" class="rut-hint" hidden>RUT inválido: revise el número y el dígito verificador.</div>
                     <input type="text" id="driverName" placeholder="Nombre del Piloto" required>
                     <input type="number" id="driverNumber" placeholder="Número de Auto" required>
+                    <select id="driverCategory" required>
+                        <option value="">Seleccionar Categoría</option>
+                    </select>
+                    <input type="text" id="driverDomicilio" placeholder="Domicilio (comuna)" list="domicilioOptions" autocomplete="off">
+                    <input type="text" id="driverClub" placeholder="Club" list="clubOptions" autocomplete="off">
                     <div class="form-actions">
                         <button id="driverSaveBtn" onclick="saveDriver()">Guardar</button>
                         <button onclick="cancelDriverForm()">Cancelar</button>
                     </div>
                 </div>
+                <datalist id="domicilioOptions"></datalist>
+                <datalist id="clubOptions"></datalist>
                 <table id="driversTable">
                     <thead>
                         <tr>
@@ -127,7 +140,10 @@
                             <th>RUT</th>
                             <th>Nombre</th>
                             <th>Número</th>
-                            <th>Categorías</th>
+                            <th>Categoría</th>
+                            <th>Corrió en</th>
+                            <th>Domicilio</th>
+                            <th>Club</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -139,26 +155,31 @@
                 <h2>Inscripciones</h2>
 
                 <div class="form-container">
-                    <h3>Buscar piloto por RUT</h3>
-                    <div class="reg-search">
-                        <input type="text" id="regRutSearch" placeholder="RUT (ej. 12.345.678-5)" autocomplete="off" maxlength="12">
-                        <button class="btn-add" id="regSearchBtn" onclick="searchRegistrationRut()">Buscar</button>
+                    <h3>Inscribir piloto</h3>
+                    <div class="bulk-selects">
+                        <select id="regTournament" aria-label="Campeonato">
+                            <option value="">Seleccionar Campeonato</option>
+                        </select>
+                        <select id="regStage" aria-label="Fecha">
+                            <option value="">Seleccionar Fecha</option>
+                        </select>
                     </div>
-                    <div id="regRutHint" class="rut-hint" hidden>RUT inválido: revise el número y el dígito verificador.</div>
+                    <div class="reg-search">
+                        <div class="ds-wrap">
+                            <input type="text" id="regSearch" placeholder="Buscar piloto por nombre o RUT">
+                            <div id="regSearchList" class="ds-list" hidden></div>
+                        </div>
+                    </div>
                     <div id="regMessage" class="bulk-message" hidden></div>
 
                     <div id="regDriverCard" class="reg-driver-card" hidden>
                         <div class="reg-driver-info"></div>
                         <div class="bulk-selects">
-                            <select id="regTournament">
-                                <option value="">Seleccionar Campeonato</option>
-                            </select>
-                            <select id="regStage">
-                                <option value="">Seleccionar Fecha</option>
-                            </select>
-                            <select id="regCategory">
+                            <select id="regCategory" aria-label="Categoría">
                                 <option value="">Seleccionar Categoría</option>
                             </select>
+                            <input type="text" id="regNumber" class="reg-number" placeholder="N° auto" title="Si cambió de auto, cambie el número aquí">
+                            <input type="text" id="regAddRut" placeholder="RUT (opcional)" maxlength="12" hidden title="Este piloto no tiene RUT: puede agregarlo ahora">
                         </div>
                         <div class="form-actions">
                             <button id="regSaveBtn" onclick="saveRegistration()" disabled>Inscribir</button>
@@ -168,44 +189,22 @@
                     </div>
 
                     <div id="regNewDriver" class="reg-new-driver" hidden>
-                        <p>No existe un piloto con el RUT <strong class="reg-new-rut"></strong>. Puede crearlo:</p>
+                        <p>Piloto nuevo: complete sus datos para crearlo e inscribirlo.</p>
                         <input type="text" id="regNewName" placeholder="Nombre del Piloto">
-                        <input type="number" id="regNewNumber" placeholder="Número de Auto">
+                        <input type="text" id="regNewRut" placeholder="RUT (ej. 12.345.678-5)" maxlength="12">
+                        <input type="text" id="regNewNumber" placeholder="Número de Auto">
+                        <select id="regNewCategory" aria-label="Categoría">
+                            <option value="">Seleccionar Categoría</option>
+                        </select>
+                        <input type="text" id="regNewDomicilio" placeholder="Domicilio (comuna)" list="domicilioOptions" autocomplete="off">
+                        <input type="text" id="regNewClub" placeholder="Club" list="clubOptions" autocomplete="off">
                         <div class="form-actions">
-                            <button id="regCreateBtn" onclick="createRegistrationDriver()" disabled>Crear piloto</button>
+                            <button id="regCreateBtn" onclick="createRegistrationDriver()" disabled>Crear e inscribir</button>
                             <button onclick="clearRegistrationSearch()">Cancelar</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="filter-section">
-                    <label for="regTournamentFilter">Campeonato:</label>
-                    <select id="regTournamentFilter">
-                        <option value=""></option>
-                    </select>
-                    <label for="regStageFilter">Fecha:</label>
-                    <select id="regStageFilter">
-                        <option value=""></option>
-                    </select>
-                    <label for="regCategoryFilter">Categoría:</label>
-                    <select id="regCategoryFilter">
-                        <option value=""></option>
-                    </select>
-                </div>
-                <table id="registrationsTable">
-                    <thead>
-                        <tr>
-                            <th>Campeonato</th>
-                            <th>Fecha</th>
-                            <th>Categoría</th>
-                            <th>RUT</th>
-                            <th>Piloto</th>
-                            <th>Número</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
             </div>
 
             <div id="races" class="tab-content">
@@ -330,11 +329,14 @@
         </main>
     </div>
 
+    <script src="/admin-session.js"></script>
     <script src="/rut.js"></script>
     <script src="/admin.js"></script>
     <script src="/admin-tournaments.js"></script>
+    <script src="/revision.js"></script>
     <script src="/admin-stages.js"></script>
     <script src="/admin-bulk-results.js"></script>
+    <script src="/driver-search.js"></script>
     <script src="/admin-registrations.js"></script>
 </body>
 </html>

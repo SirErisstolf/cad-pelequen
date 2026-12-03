@@ -8,6 +8,17 @@ const SERVER_START_TIME = new Date();
 
 app.use(cors());
 app.use(express.json());
+
+// Admin keyword (server/auth.js). The admin pages are gated before the static
+// files, so they can't be opened directly; every API change needs it too.
+const auth = require('./auth');
+app.post('/api/login', auth.login);
+app.get('/logout', auth.logout);
+const sendPage = file => (req, res) => res.sendFile(path.join(__dirname, '../public', file));
+app.get(['/admin', '/admin.html'], auth.requirePage, sendPage('admin.html'));
+app.get('/inscritos.html', auth.requirePage, sendPage('inscritos.html'));
+app.use('/api', auth.writesNeedAdmin);
+
 app.use(express.static(path.join(__dirname, '../public')));
 
 const driversRouter = require('./routes/drivers');
@@ -28,7 +39,7 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/standings', standingsRouter);
 app.use('/api/tournaments', tournamentsRouter);
 app.use('/api/stages', stagesRouter);
-app.use('/api/registrations', registrationsRouter);
+app.use('/api/registrations', auth.requireApi, registrationsRouter);
 app.use('/api/standings-by-race', standingsByRaceRouter);
 app.use('/api/detailed-standings', detailedStandingsRouter);
 
@@ -55,11 +66,8 @@ app.get('/clasificaciones', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/landing.html'));
 });
 
-app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/admin.html'));
-});
-
 app.listen(PORT, () => {
+  if (auth.OPEN) console.log('⚠️  ADMIN_OPEN=1: admin without keyword (local testing only)');
   console.log(`🏁 Club Automovilismo Deportivo La Isla de Pelequén running on http://localhost:${PORT}`);
   console.log(`   Public view: http://localhost:${PORT}`);
   console.log(`   Admin panel: http://localhost:${PORT}/admin`);

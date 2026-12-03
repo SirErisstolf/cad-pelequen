@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, readRaces, readFinishedResults } = require('../utils/csvHandler');
+const { readCSV, readRaces, readFinishedResults, numberTracker } = require('../utils/csvHandler');
 
 router.get('/tournament/:tournamentId', async (req, res) => {
   try {
@@ -38,6 +38,8 @@ router.get('/tournament/:tournamentId', async (req, res) => {
       const raceIdsUpToNow = racesUpToNow.map(r => r.id);
 
       const cumulativeResults = results.filter(r => raceIdsUpToNow.includes(r.raceId));
+      const numbers = numberTracker(drivers, races);
+      cumulativeResults.forEach(r => numbers.see(r));
 
       const standings = {};
       cumulativeResults.forEach(result => {
@@ -47,7 +49,7 @@ router.get('/tournament/:tournamentId', async (req, res) => {
           standings[driverId] = {
             driverId,
             driverName: driver ? driver.name : 'Unknown',
-            driverNumber: driver ? driver.number : '',
+            driverNumber: numbers.get(driverId),
             totalPoints: 0,
             racesCount: 0
           };

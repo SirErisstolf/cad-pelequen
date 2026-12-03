@@ -2,19 +2,55 @@ const express = require('express');
 const router = express.Router();
 const { readCSV, writeCSV, getNextId, readDrivers } = require('../utils/csvHandler');
 const { normalizeRut } = require('../utils/rut');
+const { isAdmin, requireApi } = require('../auth');
+
+// Without the admin keyword, drivers are shown without their personal data
+function publicView(req, driver) {
+  if (isAdmin(req)) return driver;
+  const copy = Object.assign({}, driver);
+  delete copy.rut;
+  delete copy.domicilio;
+  return copy;
+}
 
 const FILENAME = 'drivers.csv';
 const HEADERS = [
   { id: 'id', title: 'id' },
   { id: 'name', title: 'name' },
   { id: 'number', title: 'number' },
-  { id: 'rut', title: 'rut' }
+  { id: 'categoryId', title: 'categoryId' },
+  { id: 'rut', title: 'rut' },
+  { id: 'domicilio', title: 'domicilio' },
+  { id: 'club', title: 'club' }
 ];
 
+function plain(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+}
+
+// Standardizes a free-text value (domicilio, club): trims it, and when another
+// driver already has the same value ignoring case and accents, reuses that
+// spelling so "rengo", "RENGO" and "Rengo" stay one value. New values typed in
+// all caps or all lowercase are put in Title Case.
+function standardize(value, drivers, field) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  const existing = drivers.find(d => d[field] && plain(d[field]) === plain(text));
+  if (existing) return existing[field];
+  if (text === text.toUpperCase() || text === text.toLowerCase()) {
+    return text.toLowerCase().replace(/(^|\s)(\S)/g, (m, sp, ch) => sp + ch.toUpperCase());
+  }
+  return text;
+}
+
 // Checks the RUT in the request body: required, valid, and not used by
-// another driver. Returns { rut } or { error }.
-function checkRut(value, drivers, ownId) {
-  if (!value || !String(value).trim()) return { error: 'El RUT es obligatorio' };
+// another driver. Returns { rut } or { error }. Drivers loaded before RUTs
+// were required may have none: editing them (e.g. a new car number) works
+// without adding one (optional = true).
+function checkRut(value, drivers, ownId, optional) {
+  if (!value || !String(value).trim()) {
+    return optional ? { rut: '' } : { error: 'El RUT es obligatorio' };
+  }
   const rut = normalizeRut(value);
   if (!rut) return { error: 'RUT inválido' };
   const other = drivers.find(d => d.rut === rut && d.id !== ownId);
@@ -25,14 +61,14 @@ function checkRut(value, drivers, ownId) {
 router.get('/', async (req, res) => {
   try {
     const drivers = await readDrivers();
-    res.json(drivers);
+    res.json(drivers.map(d => publicView(req, d)));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // Find a driver by RUT, in any format (dots, hyphen, lowercase k)
-router.get('/rut/:rut', async (req, res) => {
+router.get('/rut/:rut', requireApi, async (req, res) => {
   try {
     const rut = normalizeRut(req.params.rut);
     if (!rut) {
@@ -56,7 +92,7 @@ router.get('/:id', async (req, res) => {
     if (!driver) {
       return res.status(404).json({ error: 'Driver not found' });
     }
-    res.json(driver);
+    res.json(publicView(req, driver));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -73,7 +109,10 @@ router.post('/', async (req, res) => {
       id: getNextId(drivers).toString(),
       name: req.body.name,
       number: req.body.number,
-      rut
+      categoryId: req.body.categoryId || '',
+      rut,
+      domicilio: standardize(req.body.domicilio, drivers, 'domicilio'),
+      club: standardize(req.body.club, drivers, 'club')
     };
     drivers.push(newDriver);
     await writeCSV(FILENAME, drivers, HEADERS);
@@ -90,7 +129,8 @@ router.put('/:id', async (req, res) => {
     if (index === -1) {
       return res.status(404).json({ error: 'Driver not found' });
     }
-    const { rut, error } = checkRut(req.body.rut, drivers, req.params.id);
+    const { rut, error } = checkRut(req.body.rut, drivers, req.params.id, !drivers[index].rut);
+    const others = drivers.filter(d => d.id !== req.params.id);
     if (error) {
       return res.status(400).json({ error });
     }
@@ -98,7 +138,11 @@ router.put('/:id', async (req, res) => {
       id: req.params.id,
       name: req.body.name,
       number: req.body.number,
-      rut
+      // keep the stored category when the client does not send one
+      categoryId: req.body.categoryId !== undefined ? req.body.categoryId : (drivers[index].categoryId || ''),
+      rut,
+      domicilio: req.body.domicilio !== undefined ? standardize(req.body.domicilio, others, 'domicilio') : (drivers[index].domicilio || ''),
+      club: req.body.club !== undefined ? standardize(req.body.club, others, 'club') : (drivers[index].club || '')
     };
     await writeCSV(FILENAME, drivers, HEADERS);
     res.json(drivers[index]);

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingreso - CAD La Isla de Pelequén</title>
+    <meta name="robots" content="noindex">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #2c3e50;
+        }
+        form {
+            width: 100%;
+            max-width: 340px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        img { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; }
+        h1 { font-size: 1.2em; margin: 12px 0 18px; }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccd;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+        button {
+            width: 100%;
+            margin-top: 12px;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: #fff;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        button:hover { background: #4c5bd4; }
+        .error { color: #c0392b; margin-top: 12px; font-size: 0.9em; }
+        a { display: inline-block; margin-top: 16px; color: #667eea; font-size: 0.9em; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <form id="loginForm">
+        <img src="/cad_logo.jpg" alt="CAD">
+        <h1>Administración CAD Pelequén</h1>
+        <input type="password" id="key" placeholder="Palabra clave" autocomplete="current-password" required autofocus>
+        <button type="submit">Ingresar</button>
+        <div class="error" id="error" hidden></div>
+        <a href="/">← Volver al sitio</a>
+    </form>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const error = document.getElementById('error');
+            error.hidden = true;
+            const next = new URLSearchParams(location.search).get('next') || '/admin';
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: document.getElementById('key').value, next })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'No se pudo ingresar');
+                location.href = data.next;
+            } catch (err) {
+                error.textContent = err.message;
+                error.hidden = false;
+                document.getElementById('key').select();
+            }
+        });
+    </script>
+</body>
+</html>

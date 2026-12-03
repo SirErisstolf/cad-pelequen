@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, writeCSV, getNextId, readFinishedResults, hasResult, RESULTS_HEADERS } = require('../utils/csvHandler');
+const { readCSV, writeCSV, getNextId, readFinishedResults, hasResult, isApproved, RESULTS_HEADERS } = require('../utils/csvHandler');
 
 // results.csv holds one row per driver per race. A row with empty position and
 // points is a registration (Inscripción); filling them in makes it a result.
@@ -16,9 +16,14 @@ const RACE_HEADERS = [
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+// Only registrations with an approved revisión técnica can have a result
+const NOT_APPROVED = 'Solo los inscritos con revisión técnica aprobada pueden tener resultado';
+const NOT_REGISTERED = 'El piloto no está inscrito en esta carrera: inscríbalo primero';
+
+// ?all=1 (admin) includes results whose revisión técnica is not approved
 router.get('/', async (req, res) => {
   try {
-    res.json(await readFinishedResults());
+    res.json(await readFinishedResults({ all: req.query.all === '1' }));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -55,18 +60,27 @@ router.post('/', async (req, res) => {
     if (rows.some(hasResult)) {
       return res.status(409).json({ error: 'El piloto ya tiene resultado en esta carrera; edítelo en vez de agregar otro' });
     }
+    if (!rows[0]) {
+      return res.status(409).json({ error: NOT_REGISTERED });
+    }
+    if (!isApproved(rows[0])) {
+      return res.status(409).json({ error: NOT_APPROVED });
+    }
     let row = rows[0];
     if (row) {
       row.position = String(position);
       row.points = String(points);
     } else {
+      const driver = (await readCSV('drivers.csv')).find(d => d.id === String(driverId));
       row = {
         id: getNextId(results).toString(),
         raceId: String(raceId),
         driverId: String(driverId),
         position: String(position),
         points: String(points),
-        registeredAt: today()
+        registeredAt: today(),
+        revision: 'aprobada', // it already has a result, so the car ran
+        number: driver ? driver.number : ''
       };
       results.push(row);
     }
@@ -79,7 +93,8 @@ router.post('/', async (req, res) => {
 
 // Bulk entry: set the results of one race (a Fecha + a category) in one write.
 // Body: { stageId, categoryId, entries: [{ driverId, position, points }] }
-// Drivers in entries get their result (and are registered if they weren't).
+// Drivers in entries get their result; they must be registered in the race
+// with an approved revisión técnica.
 // Drivers of this race left out of entries keep their registration but their
 // result is cleared. The race is created if it doesn't exist yet.
 router.post('/bulk', async (req, res) => {
@@ -117,16 +132,15 @@ router.post('/bulk', async (req, res) => {
       }
     }
 
-    let race = races.find(r => r.stageId === stageId && r.categoryId === categoryId);
-    let raceCreated = false;
+    // Results need registrations, and registering creates the race: no race
+    // means nobody is registered here
+    const race = races.find(r => r.stageId === stageId && r.categoryId === categoryId);
+    const raceCreated = false;
     if (!race) {
       if (entries.length === 0) {
         return res.json({ raceId: null, raceCreated: false, created: 0, updated: 0, cleared: 0, registered: 0 });
       }
-      race = { id: getNextId(races).toString(), categoryId, stageId };
-      races.push(race);
-      await writeCSV('races.csv', races, RACE_HEADERS);
-      raceCreated = true;
+      return res.status(409).json({ error: 'Nadie está inscrito en esta fecha y categoría: inscriba a los pilotos primero' });
     }
 
     const raceRows = results.filter(r => r.raceId === race.id);
@@ -142,7 +156,24 @@ router.post('/bulk', async (req, res) => {
       return res.status(409).json({ error: `Esta carrera tiene pilotos con más de un resultado (${names}); corríjalos en la lista de Resultados antes de usar la carga masiva` });
     }
 
-    let nextId = getNextId(results);
+    const notRegistered = [...seenDrivers].filter(id => !raceRows.some(r => r.driverId === id));
+    if (notRegistered.length) {
+      const names = notRegistered.map(id => {
+        const driver = drivers.find(d => d.id === id);
+        return driver ? driver.name : id;
+      }).join(', ');
+      return res.status(409).json({ error: `${NOT_REGISTERED}: ${names}` });
+    }
+
+    const notApproved = raceRows.filter(r => seenDrivers.has(r.driverId) && !isApproved(r));
+    if (notApproved.length) {
+      const names = notApproved.map(r => {
+        const driver = drivers.find(d => d.id === r.driverId);
+        return driver ? driver.name : r.driverId;
+      }).join(', ');
+      return res.status(409).json({ error: `${NOT_APPROVED}: ${names}` });
+    }
+
     let created = 0;
     let updated = 0;
     let registered = 0;
@@ -150,12 +181,8 @@ router.post('/bulk', async (req, res) => {
       const driverId = String(entry.driverId);
       const position = String(parseInt(entry.position));
       const points = String(parseInt(entry.points));
-      const row = raceRows.find(r => r.driverId === driverId);
-      if (!row) {
-        results.push({ id: (nextId++).toString(), raceId: race.id, driverId, position, points, registeredAt: today() });
-        registered++;
-        created++;
-      } else if (!hasResult(row)) {
+      const row = raceRows.find(r => r.driverId === driverId);   // always found: checked above
+      if (!hasResult(row)) {
         row.position = position;
         row.points = points;
         created++;
@@ -188,13 +215,18 @@ router.put('/:id', async (req, res) => {
     if (index === -1) {
       return res.status(404).json({ error: 'Result not found' });
     }
+    if (!isApproved(results[index])) {
+      return res.status(409).json({ error: NOT_APPROVED });
+    }
     results[index] = {
       id: req.params.id,
       raceId: req.body.raceId,
       driverId: req.body.driverId,
       position: req.body.position,
       points: req.body.points,
-      registeredAt: results[index].registeredAt || ''
+      registeredAt: results[index].registeredAt || '',
+      revision: results[index].revision || '',
+      number: results[index].number || ''
     };
     await writeCSV(FILENAME, results, HEADERS);
     res.json(results[index]);

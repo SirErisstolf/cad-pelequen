@@ -1,0 +1,33 @@
+/* Revisión técnica dropdown (Inscripciones and inscritos page) */
+select.revision,
+span.revision {
+    padding: 3px 6px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+}
+select.revision-pendiente, span.revision-pendiente { background: #fff4d6; color: #8a6100; border-color: #f0d68a; }
+select.revision-aprobada, span.revision-aprobada { background: #e3f6e8; color: #1e7a3c; border-color: #a8dcb6; }
+select.revision-rechazada, span.revision-rechazada { background: #fde4e4; color: #a32020; border-color: #f2b1b1; }
+
+/* Admin result lists: result that doesn't count (revisión técnica not approved) */
+.not-counting {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: #fde4e4;
+    color: #a32020;
+    font-size: 0.8em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* fixed revision (registration with a result) */
+span.revision-locked { display: inline-block; cursor: default; }
+span.revision-locked::before { content: "🔒 "; font-size: 0.8em; }
+
+/* change a registration's category (no result yet) */
+select.cat-move { padding: 3px 4px; border: 1px solid #ccd; border-radius: 4px; font-size: 0.85em; max-width: 100%; }

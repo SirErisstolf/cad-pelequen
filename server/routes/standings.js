@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, readRaces, readFinishedResults } = require('../utils/csvHandler');
+const { readCSV, readRaces, readFinishedResults, numberTracker } = require('../utils/csvHandler');
 
 // Overall standings, or for one category: points from that category's races
 router.get('/:categoryId?', async (req, res) => {
@@ -11,6 +11,8 @@ router.get('/:categoryId?', async (req, res) => {
     const categoryId = req.params.categoryId;
     const raceIds = new Set(races.filter(r => !categoryId || r.categoryId === categoryId).map(r => r.id));
     const relevant = results.filter(r => raceIds.has(r.raceId));
+    const numbers = numberTracker(drivers, races);
+    relevant.forEach(r => numbers.see(r));
 
     const byDriver = {};
     relevant.forEach(result => {
@@ -22,7 +24,7 @@ router.get('/:categoryId?', async (req, res) => {
       return {
         driverId,
         driverName: driver ? driver.name : 'Unknown',
-        driverNumber: driver ? driver.number : '',
+        driverNumber: numbers.get(driverId),
         categoryId: categoryId || '',
         totalPoints: driverResults.reduce((sum, r) => sum + parseInt(r.points || 0), 0),
         racesCount: driverResults.length

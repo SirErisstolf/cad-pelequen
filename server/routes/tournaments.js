@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { readCSV, writeCSV, getNextId, readRaces, readFinishedResults } = require('../utils/csvHandler');
+const { readCSV, writeCSV, getNextId, readRaces, readFinishedResults, numberTracker } = require('../utils/csvHandler');
 
 // active: '1' = open for Inscripciones, '0' = not
 const isActive = value => value === true || value === 1 || value === '1' || value === 'true';
@@ -77,6 +77,8 @@ router.get('/:id/standings', async (req, res) => {
     const tournamentRaceIds = tournamentRaces.map(r => r.id);
 
     const tournamentResults = results.filter(r => tournamentRaceIds.includes(r.raceId));
+    const numbers = numberTracker(drivers, races);
+    tournamentResults.forEach(r => numbers.see(r));
 
     const standings = {};
     tournamentResults.forEach(result => {
@@ -86,7 +88,7 @@ router.get('/:id/standings', async (req, res) => {
         standings[driverId] = {
           driverId,
           driverName: driver ? driver.name : 'Unknown',
-          driverNumber: driver ? driver.number : '',
+          driverNumber: numbers.get(driverId),
           totalPoints: 0,
           racesCount: 0
         };

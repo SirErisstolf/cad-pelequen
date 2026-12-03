@@ -65,17 +65,54 @@ const RESULTS_HEADERS = [
   { id: 'driverId', title: 'driverId' },
   { id: 'position', title: 'position' },
   { id: 'points', title: 'points' },
-  { id: 'registeredAt', title: 'registeredAt' }
+  { id: 'registeredAt', title: 'registeredAt' },
+  { id: 'revision', title: 'revision' },
+  { id: 'number', title: 'number' }
 ];
+
+// Revisión técnica of a registration
+const REVISION_VALUES = ['pendiente', 'aprobada', 'rechazada'];
 
 function hasResult(row) {
   return row.position !== undefined && row.position !== '';
 }
 
-// Only the rows that have a result (for standings and result lists)
-async function readFinishedResults() {
+// Car number shown in standings: each registration stores the number the
+// driver used in that Fecha (drivers can change car and number between
+// seasons). Feed it the results in scope with see(); get() returns the number
+// from the driver's latest Fecha among them, or the driver's current number.
+function numberTracker(drivers, races) {
+  const latest = {};
+  return {
+    see(result) {
+      const race = races.find(r => r.id === result.raceId);
+      const date = (race && race.date) || '';
+      const current = latest[result.driverId];
+      if (result.number && (!current || date >= current.date)) {
+        latest[result.driverId] = { number: result.number, date };
+      }
+    },
+    get(driverId) {
+      if (latest[driverId]) return latest[driverId].number;
+      const driver = drivers.find(d => d.id === driverId);
+      return driver ? driver.number : '';
+    }
+  };
+}
+
+// Only an approved revisión técnica counts. Rows from before the revision
+// column existed have no value and count as approved.
+function isApproved(row) {
+  return !row.revision || row.revision === 'aprobada';
+}
+
+// Rows that have a result and count: approved revisión técnica. This feeds
+// standings, points and the public result lists. { all: true } also returns
+// the not-approved ones (admin lists, which flag them).
+async function readFinishedResults(options) {
+  const all = Boolean(options && options.all);
   const rows = await readCSV('results.csv');
-  return rows.filter(hasResult);
+  return rows.filter(row => hasResult(row) && (all || isApproved(row)));
 }
 
 // Drivers with the categories they race in, worked out from the races they
@@ -109,5 +146,8 @@ module.exports = {
   readRaces,
   readFinishedResults,
   hasResult,
-  RESULTS_HEADERS
+  isApproved,
+  numberTracker,
+  RESULTS_HEADERS,
+  REVISION_VALUES
 };

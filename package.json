@@ -5,9 +5,14 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "nodemon server/index.js"
+    "dev": "nodemon server/index.js",
+    "local": "ADMIN_OPEN=1 node server/index.js"
   },
-  "keywords": ["racing", "tournament", "tracker"],
+  "keywords": [
+    "racing",
+    "tournament",
+    "tracker"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {

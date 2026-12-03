@@ -25,7 +25,7 @@ function showBulkResultForm() {
     categorySelect.onchange = renderBulkTable;
 
     document.getElementById('resultForm').style.display = 'none';
-    document.getElementById('bulkResultForm').style.display = 'block';
+    openForm('bulkResultForm');
     showBulkMessage('');
     renderBulkTable();
 }
@@ -96,7 +96,12 @@ function renderBulkTable() {
                 </tr>
             </thead>
             <tbody>
-                ${rows.map(({ driver, result }) => `
+                ${rows.map(({ driver, result }) => {
+                    // Only registrations with an approved revisión técnica can get a result
+                    const reg = race && registrations.find(r => r.raceId === race.id && r.driverId === driver.id);
+                    const blocked = Boolean(reg && reg.revision && reg.revision !== 'aprobada' && !result);
+                    const lock = blocked ? 'disabled title="Solo inscritos con revisión técnica aprobada"' : '';
+                    return `
                     <tr data-driver-id="${driver.id}" data-name="${driver.name.replace(/"/g, '&quot;')}" data-had-result="${result ? 'yes' : ''}">
                         <td>${driver.name}${
                             useRegistrations && !registeredIds.has(driver.id)
@@ -104,12 +109,12 @@ function renderBulkTable() {
                                 : !useRegistrations && !(driver.categoryIds || []).includes(categoryId)
                                     ? ' <span class="bulk-other-cat">(otra categoría)</span>'
                                     : ''
-                        }</td>
+                        }${blocked ? ` <span class="bulk-other-cat">(revisión ${reg.revision})</span>` : ''}</td>
                         <td>#${driver.number}</td>
-                        <td><input type="number" min="1" step="1" class="bulk-position" value="${result ? result.position : ''}"></td>
-                        <td><input type="number" min="0" step="1" class="bulk-points" value="${result ? result.points : ''}"></td>
+                        <td><input type="number" min="1" step="1" class="bulk-position" value="${result ? result.position : ''}" ${lock}></td>
+                        <td><input type="number" min="0" step="1" class="bulk-points" value="${result ? result.points : ''}" ${lock}></td>
                     </tr>
-                `).join('')}
+                `; }).join('')}
             </tbody>
         </table>
     `;

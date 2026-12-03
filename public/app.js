@@ -62,10 +62,13 @@ async function setupDashboard() {
         dashboardTournamentFilter.innerHTML += `<option value="${t.id}">${t.name}</option>`;
     });
 
-    // Auto-select first tournament
-    if (tournaments.length > 0) {
-        dashboardTournamentFilter.value = tournaments[0].id;
-        await loadDashboardStandings(tournaments[0].id);
+    // Default: the active championship (the one open for sign-ups in the admin);
+    // if none is active, the one that started most recently
+    const defaultTournament = tournaments.find(t => t.active === '1')
+        || [...tournaments].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))[0];
+    if (defaultTournament) {
+        dashboardTournamentFilter.value = defaultTournament.id;
+        await loadDashboardStandings(defaultTournament.id);
     }
 
     dashboardTournamentFilter.addEventListener('change', async (e) => {
@@ -249,7 +252,7 @@ function renderDrivers(categoryFilter = '') {
     tbody.innerHTML = '';
 
     const filteredDrivers = categoryFilter
-        ? drivers.filter(d => (d.categoryIds || []).includes(categoryFilter))
+        ? drivers.filter(d => d.categoryId === categoryFilter || (d.categoryIds || []).includes(categoryFilter))
         : drivers;
 
     if (filteredDrivers.length === 0) {
@@ -258,7 +261,9 @@ function renderDrivers(categoryFilter = '') {
     }
 
     filteredDrivers.forEach(driver => {
-        const categoryName = (driver.categoryIds || []).map(id => categories.find(c => c.id === id)?.name).filter(Boolean).join(', ') || '-';
+        // main category; falls back to the categories raced in
+        const categoryName = categories.find(c => c.id === driver.categoryId)?.name
+            || (driver.categoryIds || []).map(id => categories.find(c => c.id === id)?.name).filter(Boolean).join(', ') || '-';
         const row = `
             <tr>
                 <td>${driver.id}</td>

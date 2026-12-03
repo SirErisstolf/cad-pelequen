@@ -1203,3 +1203,46 @@ table.bulk-results tr.bulk-row-error td {
     width: auto;
     margin: 0;
 }
+
+/* Fechas tab: "Lista de inscritos" link (opens inscritos.html) */
+a.inscritos-link {
+    display: inline-block;
+    background: #667eea;
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 4px;
+    text-decoration: none;
+    margin-right: 5px;
+    font-weight: normal;
+}
+
+a.inscritos-link:hover {
+    background: #4c5bd4;
+}
+
+#stagesTable tr.stage-row td:last-child { white-space: nowrap; }
+
+
+/* Inscripciones: actions inside the driver's "Ya inscrito en" list */
+.reg-driver-history li { margin: 4px 0; }
+.reg-driver-history select.revision { margin-left: 6px; }
+button.delete.small { padding: 2px 8px; font-size: 0.85em; margin-left: 4px; }
+
+/* Inscripciones: car number next to the category */
+.form-container input.reg-number { width: 110px; flex: 0 0 110px; }
+.reg-driver-info em { color: #b07a00; font-style: normal; }
+
+/* Admin: log out of the keyword session; public site: link to the admin */
+.logout-link,
+.header-logo a.admin-link {
+    margin-left: auto;
+    color: #fff;
+    opacity: 0.85;
+    text-decoration: none;
+    font-size: 0.9em;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 4px 12px;
+    border-radius: 14px;
+}
+.logout-link:hover,
+.header-logo a.admin-link:hover { opacity: 1; }

@@ -1,0 +1,24 @@
+/* Driver search (RUT or name) pick list: driver-search.js */
+.ds-wrap { position: relative; flex: 1 1 320px; max-width: 520px; }
+.ds-wrap input { width: 100%; box-sizing: border-box; }
+.ds-list {
+    position: absolute;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    top: calc(100% + 2px);
+    background: #fff;
+    border: 1px solid #ccd;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    max-height: 340px;
+    overflow-y: auto;
+}
+.ds-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f0f1f6; }
+.ds-item:last-child { border-bottom: none; }
+.ds-item strong { display: block; color: #2c3e50; }
+.ds-item span { font-size: 0.85em; color: #667; }
+.ds-item em { color: #b07a00; font-style: normal; }
+.ds-item.ds-active, .ds-item:hover { background: #eef0fb; }
+.ds-create { color: #4c5bd4; font-weight: 600; }
+.ds-hint { padding: 8px 12px; color: #888; font-size: 0.9em; font-style: italic; }
