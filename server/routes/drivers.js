@@ -43,15 +43,32 @@ function standardize(value, drivers, field) {
   return text;
 }
 
+// "12.345.678-9" -> "12345678-9" without checking the check digit; null if it
+// doesn't even look like a RUT
+function formatRutUnchecked(value) {
+  const clean = String(value || '').replace(/[^0-9kK]/g, '').toUpperCase().replace(/^0+/, '');
+  if (!/^\d{7,8}[0-9K]$/.test(clean)) return null;
+  return `${clean.slice(0, -1)}-${clean.slice(-1)}`;
+}
+
 // Checks the RUT in the request body: required, valid, and not used by
-// another driver. Returns { rut } or { error }. Drivers loaded before RUTs
-// were required may have none: editing them (e.g. a new car number) works
-// without adding one (optional = true).
-function checkRut(value, drivers, ownId, optional) {
+// another driver. Returns { rut } or { error }.
+// - optional: drivers loaded before RUTs were required may have none; editing
+//   them (e.g. a new car number) works without adding one.
+// - unverified: a RUT whose check digit doesn't match is stored as is when the
+//   client says so explicitly ("RUT por verificar", e.g. a typo in a spreadsheet
+//   to correct later). The admin flags those RUTs.
+// - current: the driver's stored RUT; sending it back unchanged is always
+//   accepted, so a driver with an unverified RUT can still be edited.
+function checkRut(value, drivers, ownId, optional, unverified, current) {
   if (!value || !String(value).trim()) {
     return optional ? { rut: '' } : { error: 'El RUT es obligatorio' };
   }
-  const rut = normalizeRut(value);
+  let rut = normalizeRut(value);
+  if (!rut) {
+    const raw = formatRutUnchecked(value);
+    if (raw && (unverified || raw === current)) rut = raw;
+  }
   if (!rut) return { error: 'RUT inválido' };
   const other = drivers.find(d => d.rut === rut && d.id !== ownId);
   if (other) return { error: `El RUT ${rut} ya pertenece a ${other.name}` };
@@ -101,7 +118,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const drivers = await readCSV(FILENAME);
-    const { rut, error } = checkRut(req.body.rut, drivers, null);
+    const { rut, error } = checkRut(req.body.rut, drivers, null, false, req.body.rutUnverified === true);
     if (error) {
       return res.status(400).json({ error });
     }
@@ -129,7 +146,8 @@ router.put('/:id', async (req, res) => {
     if (index === -1) {
       return res.status(404).json({ error: 'Driver not found' });
     }
-    const { rut, error } = checkRut(req.body.rut, drivers, req.params.id, !drivers[index].rut);
+    const { rut, error } = checkRut(req.body.rut, drivers, req.params.id, !drivers[index].rut,
+      req.body.rutUnverified === true, drivers[index].rut);
     const others = drivers.filter(d => d.id !== req.params.id);
     if (error) {
       return res.status(400).json({ error });

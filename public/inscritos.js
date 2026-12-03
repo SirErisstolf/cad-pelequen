@@ -102,7 +102,7 @@ function renderList() {
                     <tr>
                         <td>${escapeHtml(d.number) || '-'}</td>
                         <td>${escapeHtml(d.name)}</td>
-                        <td>${d.rut ? escapeHtml(rutFormat(d.rut)) : '-'}</td>
+                        <td>${d.rut ? rutLabel(d.rut) : '-'}</td>
                         <td>${escapeHtml(d.club) || '-'}</td>
                         <td>${escapeHtml(d.domicilio) || '-'}</td>
                         <td>${revisionSelect(reg)}</td>
@@ -312,7 +312,7 @@ function showFound(driver) {
     foundDriver = driver;
     const box = document.getElementById('regFound');
     box.querySelector('.reg-driver-info').innerHTML =
-        `<strong>${escapeHtml(driver.name)}</strong> · ${driver.rut ? escapeHtml(rutFormat(driver.rut)) : '<em>sin RUT</em>'}` +
+        `<strong>${escapeHtml(driver.name)}</strong> · ${driver.rut ? rutLabel(driver.rut) : '<em>sin RUT</em>'}` +
         [driver.club, driver.domicilio].filter(Boolean).map(v => ` · ${escapeHtml(v)}`).join('');
     document.getElementById('regCategory').innerHTML = categoryOptions(driver.categoryId || driver.lastCategoryId || '');
     document.getElementById('regNumber').value = driver.number || '';

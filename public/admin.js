@@ -45,7 +45,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Pilotos form: format the RUT while typing; Guardar stays disabled until it's valid
     attachRutInput(document.getElementById('driverRut'), valid => {
         const input = document.getElementById('driverRut');
-        document.getElementById('driverSaveBtn').disabled = !valid;
+        // a stored "por verificar" RUT left as is can still be saved
+        const unchanged = Boolean(input.dataset.original) && rutClean(input.value) === rutClean(input.dataset.original);
+        document.getElementById('driverSaveBtn').disabled = !valid && !unchanged;
         document.getElementById('driverRutHint').hidden = valid || input.value === '';
     });
     // Keep the address in sync with the filters, and react to back/forward
@@ -229,7 +231,7 @@ function renderDrivers(categoryFilter = document.getElementById('adminDriverCate
         const row = `
             <tr>
                 <td>${driver.id}</td>
-                <td>${driver.rut ? rutFormat(driver.rut) : '-'}</td>
+                <td>${driver.rut ? rutLabel(driver.rut) : '-'}</td>
                 <td>${driver.name}</td>
                 <td>${driver.number}</td>
                 <td>${mainCategory}</td>
@@ -476,6 +478,7 @@ function showDriverForm() {
     openForm('driverForm');
     document.getElementById('driverId').value = '';
     document.getElementById('driverRut').value = '';
+    document.getElementById('driverRut').dataset.original = '';
     document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = '';
     document.getElementById('driverNumber').value = '';
@@ -490,7 +493,9 @@ function cancelDriverForm() {
 
 async function saveDriver() {
     const id = document.getElementById('driverId').value;
-    if (!rutIsValid(document.getElementById('driverRut').value)) return;
+    const rutInput = document.getElementById('driverRut');
+    const rutUnchanged = Boolean(rutInput.dataset.original) && rutClean(rutInput.value) === rutClean(rutInput.dataset.original);
+    if (!rutIsValid(rutInput.value) && !rutUnchanged) return;
     const data = {
         rut: document.getElementById('driverRut').value,
         name: document.getElementById('driverName').value,
@@ -522,6 +527,7 @@ function editDriver(id) {
     const driver = drivers.find(d => d.id == id);
     document.getElementById('driverId').value = driver.id;
     document.getElementById('driverRut').value = driver.rut || '';
+    document.getElementById('driverRut').dataset.original = driver.rut || '';
     document.getElementById('driverRut').rutRefresh();
     document.getElementById('driverName').value = driver.name;
     document.getElementById('driverNumber').value = driver.number;

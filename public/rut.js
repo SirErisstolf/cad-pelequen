@@ -51,3 +51,12 @@ function attachRutInput(input, onChange) {
     input.rutRefresh = update;   // call after setting .value from code
     update();
 }
+
+// A stored RUT for display: formatted, with a warning when its check digit
+// doesn't match ("por verificar": e.g. a typo copied from a spreadsheet)
+function rutLabel(value) {
+    if (!value) return '';
+    const text = rutFormat(value);
+    return rutIsValid(value) ? text
+        : `${text} <span class="rut-unverified" title="El dígito verificador no coincide: revise este RUT">⚠ por verificar</span>`;
+}

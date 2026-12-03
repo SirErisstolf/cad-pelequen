@@ -40,7 +40,7 @@ function attachDriverSearch(input, list, options) {
         return [
             driver.number ? `#${esc(driver.number)}` : '',
             category ? esc(category.name) : '',
-            driver.rut ? esc(rutFormat(driver.rut)) : '<em>sin RUT</em>',
+            driver.rut ? rutLabel(driver.rut) : '<em>sin RUT</em>',
             esc(driver.club)
         ].filter(Boolean).join(' · ');
     }

@@ -31,3 +31,6 @@ span.revision-locked::before { content: "🔒 "; font-size: 0.8em; }
 
 /* change a registration's category (no result yet) */
 select.cat-move { padding: 3px 4px; border: 1px solid #ccd; border-radius: 4px; font-size: 0.85em; max-width: 100%; }
+
+/* RUT whose check digit doesn't match (rutLabel in rut.js) */
+.rut-unverified { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: #fff4d6; color: #8a6100; font-size: 0.8em; font-weight: 600; white-space: nowrap; }

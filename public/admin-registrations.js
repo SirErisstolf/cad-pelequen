@@ -95,7 +95,7 @@ function showRegDriver(driver) {
     const card = document.getElementById('regDriverCard');
     const club = [driver.club, driver.domicilio].filter(Boolean).join(' · ');
     card.querySelector('.reg-driver-info').innerHTML = `
-        <strong>${driver.name}</strong> · ${driver.rut ? rutFormat(driver.rut) : '<em>sin RUT</em>'}${club ? ' · ' + club : ''}
+        <strong>${driver.name}</strong> · ${driver.rut ? rutLabel(driver.rut) : '<em>sin RUT</em>'}${club ? ' · ' + club : ''}
     `;
     document.getElementById('regCategory').value = driver.categoryId || driver.lastCategoryId || '';
     document.getElementById('regNumber').value = driver.number || '';
